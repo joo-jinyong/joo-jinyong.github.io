@@ -933,50 +933,57 @@ for (const el of document.querySelectorAll(".slide__img[data-img]")) {
     el.style.backgroundImage = `url(${IMG_BASE}${el.dataset.img}.jpg)`;
 }
 
-const slides = document.querySelector(".slides");
-const slideshow = new Slideshow(slides);
+const createWheelFlickGate = () => {
+    let fresh = true;
+    let lastWheel = 0;
+    let strength = 0;
+    let peak = 0;
 
-document.querySelector(".slides-nav__item--prev").addEventListener("click", () => slideshow.prev());
-document.querySelector(".slides-nav__item--next").addEventListener("click", () => slideshow.next());
+    window.addEventListener("wheel", (event) => {
+        const now = performance.now();
+        const current = Math.abs(event.deltaX) + Math.abs(event.deltaY);
+        const fading = strength < peak * 0.6;
+        if (now - lastWheel > 200 || (fading && current > strength * 1.5 + 4)) {
+            fresh = true;
+            peak = 0;
+        }
+        peak = Math.max(peak, current);
+        strength = current;
+        lastWheel = now;
+    }, { capture: true, passive: true });
 
-let fresh = true;
-let lastWheel = 0;
-let strength = 0;
-let peak = 0;
-
-window.addEventListener("wheel", (event) => {
-    const now = performance.now();
-    const current = Math.abs(event.deltaX) + Math.abs(event.deltaY);
-    const fading = strength < peak * 0.6;
-    if (now - lastWheel > 200 || (fading && current > strength * 1.5 + 4)) {
-        fresh = true;
-        peak = 0;
-    }
-    peak = Math.max(peak, current);
-    strength = current;
-    lastWheel = now;
-}, {capture: true, passive: true});
-
-const move = (step) => {
-    if (!fresh || slideshow.isAnimating) return;
-    fresh = false;
-    step();
+    return {
+        tryMove(step, isAnimating) {
+            if (!fresh || isAnimating) return;
+            fresh = false;
+            step();
+        },
+        refresh() { fresh = true; },
+    };
 };
 
-Observer.create({
-    type: "wheel,touch,pointer", 
-    onDown: () => move(() => slideshow.prev()), 
-    onUp: () => move(() => slideshow.next()), 
-    onPress: () => (fresh = true), wheelSpeed: -1, tolerance: 10
-});
+const bindControls = slideshow => {
+    document.querySelector(".slides-nav__item--prev").addEventListener("click", () => slideshow.prev());
+    document.querySelector(".slides-nav__item--next").addEventListener("click", () => slideshow.next());
 
-document.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") slideshow.prev();
-    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") slideshow.next();
-});
+    const gate = createWheelFlickGate();
+    Observer.create({
+        type: "wheel,touch,pointer", wheelSpeed: -1, tolerance: 10,
+        onDown: () => gate.tryMove(() => slideshow.prev(), slideshow.isAnimating),
+        onUp: () => gate.tryMove(() => slideshow.next(), slideshow.isAnimating),
+        onPress: () => gate.refresh(),
+    });
+
+    document.addEventListener("keydown", ev => {
+        if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") slideshow.prev();
+        if (ev.key === "ArrowRight" || ev.key === "ArrowDown") slideshow.next();
+    });
+};
 
 Promise.all([preloadImages(".slide__img"), document.fonts.ready]).then(() => {
-    setTimeout(() => document.body.classList.remove("loading"), 500);
+    const slideshow = new Slideshow(document.querySelector(".slides"));
+    bindControls(slideshow);
+    setTimeout(() => document.body.classList.remove("loading"), 760);
 });
 </script>
 </body>
