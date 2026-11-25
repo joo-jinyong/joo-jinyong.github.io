@@ -1,0 +1,983 @@
+<!doctype html>
+
+<html lang="en" class="js">
+<head>
+<title>Stir WebGL Slideshow Transition</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="32 fullscreen image slideshow transitions made with GSAP, six of them in WebGL with three.js. " />
+<meta name="keywords" content="slideshow, transition, image transition, image animation, gsap, modern" />
+<meta property="og:title" content="Stir WebGL Slideshow Transition" />
+<meta property="og:image" content="https://tympanus.net/codrops/wp-content/uploads/2023/09/slideshowanimations-1.jpg">
+<meta property="og:description" content="32 fullscreen image slideshow transitions made with GSAP, six of them in WebGL with three.js. ">
+<meta property="og:url" content="https://tympanus.net/codrops/?p=73708">
+
+<link rel="canonical" href="http://tympanus.net/codrops/?p=73708" />
+<link rel="icon" href="https://tympanus.net/favicon/favicon.ico" />
+<link rel="preconnect" href="https://use.typekit.net" crossorigin />
+<link rel="preconnect" href="https://p.typekit.net" crossorigin />
+<link rel="preload" as="image" href="https://tympanus.net/Development/SlideshowAnimations/img/1.jpg" fetchpriority="high" />
+<link rel="stylesheet" href="https://use.typekit.net/uoh2fuj.css" />
+<style type="text/css">
+    *, *::after, *::before {
+        box-sizing: border-box;
+    }
+
+    :root {
+        font-size: 16px;
+        --color-text: #fff;
+        --color-bg: #000;
+        --color-link: #fff;
+        --color-link-hover: #fff;
+    }
+
+    body {
+        margin: 0;
+        color: var(--color-text);
+        background-color: var(--color-bg);
+        font-family: "anonymous-pro", monospace;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    /* Page Loader */
+    .js .loading::before,
+    .js .loading::after {
+        content: "";
+        position: fixed;
+        z-index: 1000;
+    }
+
+    .js .loading::before {
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--color-bg);
+    }
+
+    .js .loading::after {
+        top: 50%;
+        left: 50%;
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+        border-radius: 50%;
+        opacity: 0.4;
+        background: var(--color-link);
+        animation: loaderAnim 0.7s linear infinite alternate forwards;
+    }
+
+    @keyframes loaderAnim {
+        to {
+            opacity: 1;
+            transform: scale3d(0.5, 0.5, 1);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .js .loading::after {
+            animation: none;
+        }
+    }
+
+    a {
+        text-decoration: none;
+        color: var(--color-link);
+        outline: none;
+        cursor: pointer;
+    }
+
+    a:hover {
+        color: var(--color-link-hover);
+        outline: none;
+    }
+
+    a:focus {
+        outline: none;
+        background: lightgrey;
+    }
+
+    a:focus:not(:focus-visible) {
+        background: transparent;
+    }
+
+    a:focus-visible {
+        outline: 2px solid red;
+        background: transparent;
+    }
+
+    .frame {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        color: var(--color-text);
+        padding: 2rem;
+        display: grid;
+        grid-template-columns: 100%;
+        grid-template-rows: auto auto auto auto auto 1fr auto;
+        grid-template-areas: "title" "description" "links" "demos" "sponsor" "tags" "nav";
+        justify-content: start;
+        align-content: start;
+        align-items: start;
+        z-index: 100;
+        pointer-events: none;
+        grid-gap: 1rem;
+    }
+
+    .frame a,
+    .frame button {
+        pointer-events: auto;
+    }
+
+    .frame__title {
+        grid-area: title;
+        font-size: inherit;
+        margin: 0;
+        font-weight: 400;
+    }
+
+    .frame strong {
+        font-weight: 700;
+    }
+
+    .frame__description {
+        grid-area: description;
+        margin: 0;
+        max-width: 34ch;
+        opacity: 0.7;
+    }
+
+    .frame__links,
+    .frame__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .frame__links {
+        grid-area: links;
+    }
+
+    .frame__tags {
+        grid-area: tags;
+        align-self: end;
+    }
+
+    .frame__demos {
+        grid-area: demos;
+        display: grid;
+        grid-template-columns: repeat(8, auto);
+        column-gap: 1rem;
+        row-gap: 0.5rem;
+    }
+
+    .frame__demos span {
+        grid-column: 1 / span 8;
+    }
+
+    a.frame__demo {
+        font-weight: 400;
+        font-size: 1rem;
+        text-decoration: none;
+        opacity: 0.5;
+        font-family: "anonymous-pro", monospace;
+    }
+
+    a.frame__demo--current {
+        font-weight: 700;
+        opacity: 1;
+        color: var(--color-link-hover);
+    }
+
+    .slides {
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 100%;
+        grid-template-columns: 100%;
+        place-items: center;
+    }
+
+    .slide {
+        width: 100%;
+        height: 100%;
+        grid-area: 1 / 1 / -1 / -1;
+        pointer-events: none;
+        opacity: 0;
+        overflow: hidden;
+        position: relative;
+        display: grid;
+        place-items: center;
+        will-change: transform, opacity;
+    }
+
+    .slide--current {
+        pointer-events: auto;
+        opacity: 1;
+    }
+
+    .slide__img {
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: 50% 50%;
+        background-repeat: no-repeat;
+        will-change: transform, opacity, filter;
+    }
+
+    /* WebGL canvas, drawn over the slides only while a transition runs */
+    .slides__canvas {
+        width: 100%;
+        height: 100%;
+        grid-area: 1 / 1 / -1 / -1;
+        position: relative;
+        pointer-events: none;
+        visibility: hidden;
+    }
+
+    .slides__canvas--visible {
+        visibility: visible;
+    }
+
+    .slides-nav {
+        grid-area: nav;
+        display: flex;
+        gap: 0.5rem;
+        align-self: end;
+        align-items: center;
+    }
+
+    .slides-nav::before {
+        content: "scroll / drag";
+        margin-right: 2rem;
+    }
+
+    .slides-nav__item {
+        border: 0;
+        background: #fff;
+        color: #000;
+        width: 60px;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    .slides-nav__item:hover {
+        background-color: #ccc;
+    }
+
+    .slides-nav__item:focus-visible {
+        outline: 2px solid red;
+        outline-offset: 2px;
+    }
+
+    @media screen and (min-width: 53em) {
+        .frame {
+            height: 100vh;
+            height: 100svh;
+            grid-gap: 2rem;
+            grid-template-columns: auto auto 1fr auto;
+            grid-template-rows: auto 1fr auto auto;
+            grid-template-areas:
+                "title links ... demos"
+                "description description ... demos"
+                "sponsor sponsor sponsor ..."
+                "tags tags tags nav";
+        }
+
+        .frame__links {
+            gap: 2rem;
+        }
+
+        .frame__tags {
+            align-self: center;
+        }
+
+        .frame__demos {
+            justify-self: end;
+            justify-content: end;
+        }
+
+        .frame__demos span,
+        a.frame__demo {
+            text-align: right;
+        }
+
+        .slides-nav {
+            justify-self: end;
+        }
+    }
+</style>
+
+<script src="https://unpkg.com/typescript@5.7.3/lib/typescript.js"></script>
+<script type="text/javascript">
+document.addEventListener("DOMContentLoaded", async () => {
+    const ts = window.ts, entryId = "main", modules = {};
+    const IMPORT_RE = /import\s+(?:[^'"]+from\s+)?['"]([^'"]+)['"]/g;
+    const extractImports = (code) => [...code.matchAll(IMPORT_RE)].map(([, dep]) => dep);
+    const transpile = (code, fileName) => {
+        const result = ts.transpileModule(code, {
+            compilerOptions: {
+                target: ts.ScriptTarget.ES2020,
+                module: ts.ModuleKind.ESNext,
+                jsx: ts.JsxEmit.ReactJSX,
+                inlineSourceMap: true,
+            },
+            fileName: fileName + ".tsx",
+            reportDiagnostics: true,
+        });
+
+        if (result.diagnostics?.length > 0) {
+            result.diagnostics.forEach((d) => {
+                const msg = ts.flattenDiagnosticMessageText(d.messageText, "\n");
+                const level = d.category === ts.DiagnosticCategory.Error ? "error" : "warn";
+                console[level](`[${fileName}] TS${d.code}: ${msg}`);
+            });
+        }
+
+        return result.outputText;
+    };
+
+    [...document.querySelectorAll('script[type="text/babel"]')].forEach((script) => {
+        const id = script.id;
+        const compiled = transpile(script.textContent, id);
+        modules[id] = {
+            original: compiled,
+            deps: extractImports(compiled),
+            url: null,
+        };
+        script.remove();
+    });
+
+    const visited = new Set(), order = [];
+    function visit(id) {
+        if (visited.has(id)) return;
+        visited.add(id);
+        modules[id].deps.forEach((dep) => modules[dep] && visit(dep));
+        order.push(id);
+    }
+    visit(entryId);
+
+    const importmapPins = (() => {
+        const tag = document.querySelector('script[type="importmap"]');
+        if (!tag) return new Set();
+        try {
+            return new Set(Object.keys(JSON.parse(tag.textContent).imports || {}));
+        } catch {
+            return new Set();
+        }
+    })();
+    const resolveExternal = (dep) => (importmapPins.has(dep) ? dep : `https://esm.sh/${dep}`);
+    order.forEach((id) => {
+        let code = modules[id].original;
+        modules[id].deps.forEach((dep) => {
+            if (modules[dep]) code = code.replace(new RegExp(`(['"])${dep}\\1`, "g"), `"__${dep}__"`);
+            else code = code.replace(new RegExp(`(['"])${dep}\\1`, "g"), `"${resolveExternal(dep)}"`);
+        });
+        modules[id].code = code;
+    });
+
+    order.forEach((id) => {
+        const module = modules[id];
+        const code = module.code.replace(/"__([^"]+)__"/g, (_, dep) => (modules[dep]?.url ? `"${modules[dep].url}"` : `"__${dep}__"`));
+        module.url = URL.createObjectURL(new Blob([code], {type: "text/javascript"}));
+    });
+
+    await import(modules[entryId].url);
+    order.forEach((id) => URL.revokeObjectURL(modules[id].url));
+});
+</script>
+</head>
+
+<body class="demo-22 loading">
+<main>
+    <header class="frame">
+        <h1 class="frame__title">Slideshow <strong>Animations</strong></h1>
+        <p class="frame__description">The image turns liquid and is stirred, and the next one settles out of the flow.</p>
+        <!-- <nav class="frame__links">
+            <a href="https://tympanus.net/codrops/?p=73708">Article</a>
+            <a href="https://tympanus.net/codrops/hub/">All demos</a>
+            <a href="https://github.com/codrops/SlideshowAnimations">GitHub</a>
+        </nav> -->
+        <nav class="frame__tags">
+            <a href="https://tympanus.net/codrops/hub/tag/slideshow/">#slideshow</a>
+            <a href="https://tympanus.net/codrops/hub/tag/gsap/">#gsap</a>
+            <a href="https://tympanus.net/codrops/hub/tag/webgl/">#webgl</a>
+            <a href="https://tympanus.net/codrops/hub/tag/three-js/">#three.js</a>
+            <a href="https://tympanus.net/codrops/hub/tag/webgpu/">#webgpu</a>
+            <a href="https://tympanus.net/codrops/hub/tag/tsl/">#tsl</a>
+        </nav>
+        <nav class="slides-nav">
+            <button class="slides-nav__item slides-nav__item--prev" aria-label="Previous slide">&larr;</button>
+            <button class="slides-nav__item slides-nav__item--next" aria-label="Next slide">&rarr;</button>
+        </nav>
+    </header>
+
+    <div class="slides">
+        <div class="slide"><div class="slide__img" data-img="1"></div></div>
+        <div class="slide"><div class="slide__img" data-img="2"></div></div>
+        <div class="slide"><div class="slide__img" data-img="3"></div></div>
+        <div class="slide"><div class="slide__img" data-img="4"></div></div>
+        <div class="slide"><div class="slide__img" data-img="5"></div></div>
+    </div>
+</main>
+
+<script type="importmap">{
+    "imports": {
+        "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+        "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+        "gsap": "https://esm.sh/gsap@3.12.5",
+        "gsap/Observer": "https://esm.sh/gsap@3.12.5/Observer"
+    }
+}</script>
+<script type="text/babel" id="./utils.js">
+import gsap from "gsap";
+
+const preloadImages = (selector = "img") => {
+    return Promise.all([...document.querySelectorAll(selector)].map((el) => {
+        const src = el.tagName === "IMG" ? el.currentSrc || el.src : getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+        if (!src) return Promise.resolve();
+        const img = new Image();
+        img.src = src;
+        return img.decode().catch(() => {});
+    }));
+};
+
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const crossfade = (current, upcoming, onComplete) => {
+    gsap.timeline({defaults: {duration: 0.5, ease: "power1.inOut"}, onComplete: () => {
+        gsap.set([current, upcoming], {clearProps: "opacity"});
+        onComplete();
+    }})
+    .fromTo(upcoming, {opacity: 0}, {opacity: 1}, 0)
+    .to(current, {opacity: 0}, 0);
+};
+
+export {preloadImages, prefersReducedMotion, crossfade};
+</script>
+
+<script type="text/babel" id="./webgl/Stage.js">
+import * as THREE from "three/webgpu";
+import { Fn, uniform, vec2, min } from "three/tsl";
+
+export class Stage {
+    DOM = {
+        el: null,
+        canvas: null,
+    };
+    viewport = uniform(new THREE.Vector2(1, 1));
+    textures = [];
+    onResize = () => {};
+    onLost = () => {};
+    onRender = () => {};
+    isLost = false;
+    constructor(DOM_el) {
+        this.DOM.el = DOM_el;
+        this.renderer = new THREE.WebGPURenderer({alpha: true, antialias: true});
+        this.renderer.setClearColor(0x000000, 0);
+        this.renderer.onDeviceLost = (info) => {
+            this.isLost = true;
+            this.hide();
+            console.warn(`The ${info.api} device was lost, slides will crossfade.`, info.message);
+            this.onLost();
+        };
+        this.DOM.canvas = this.renderer.domElement;
+        this.DOM.canvas.classList.add("slides__canvas");
+        this.DOM.el.append(this.DOM.canvas);
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(30, 1, 1, 10000);
+    }
+
+    async init(slidesInner) {
+        await this.renderer.init();
+        if (this.isSoftware()) throw new Error("Software rendering only");
+
+        const loader = new THREE.TextureLoader();
+        loader.setCrossOrigin("anonymous");
+        this.textures = await Promise.all(slidesInner.map((el) => {
+            const src = getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
+            return loader.loadAsync(src).then((texture) => {
+                texture.colorSpace = THREE.SRGBColorSpace;
+                texture.anisotropy = 4;
+                return texture;
+            });
+        }));
+
+        this.resize();
+        let frame = null;
+        window.addEventListener("resize", () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => this.resize());
+        });
+    }
+
+    isSoftware() {
+        const { backend } = this.renderer;
+        if (backend.isWebGPUBackend) return backend.device.adapterInfo?.isFallbackAdapter === true;
+        const { gl } = backend;
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+        return /swiftshader|llvmpipe|software/i.test(name);
+    }
+
+    resize() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(width, height, false);
+        this.camera.aspect = width / height;
+        this.camera.position.z = height / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+        this.camera.near = this.camera.position.z / 10;
+        this.camera.far = this.camera.position.z * 10;
+        this.camera.updateProjectionMatrix();
+        this.viewport.value.set(width, height);
+        this.onResize(width, height);
+    }
+
+    compile() {
+        return this.renderer.compileAsync(this.scene, this.camera);
+    }
+
+    render() {
+        if (this.isLost) return;
+        this.onRender();
+        this.renderer.render(this.scene, this.camera);
+    }
+
+    show() {
+        this.DOM.canvas.classList.add("slides__canvas--visible");
+    }
+
+    hide() {
+        this.DOM.canvas.classList.remove("slides__canvas--visible");
+    }
+}
+
+export const cover = Fn(([uv, viewport, image]) => {
+    const ratio = vec2(min(viewport.x.div(viewport.y).div(image.x.div(image.y)), 1), min(viewport.y.div(viewport.x).div(image.y.div(image.x)), 1));
+    return uv.sub(0.5).mul(ratio).add(0.5);
+});
+</script>
+
+<script type="text/babel" id="./demo22/stir.js">
+export const CELLS = 10000;
+export const STEPS = 60;
+
+const STROKES = 3;
+const BRUSH = 5;
+const STROKE_TIME = 0.12;
+
+export const stir = (cols, rows) => {
+    const n = cols * rows;
+    const u = new Float32Array(n);
+    const v = new Float32Array(n);
+    const carriedU = new Float32Array(n);
+    const carriedV = new Float32Array(n);
+    const pressure = new Float32Array(n);
+    const solved = new Float32Array(n);
+    const divergence = new Float32Array(n);
+    const flows = [];
+
+    const at = (field, x, y) => {
+        const fx = Math.min(Math.max(x - 0.5, 0), cols - 1.001);
+        const fy = Math.min(Math.max(y - 0.5, 0), rows - 1.001);
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const i = y0 * cols + x0;
+        return (field[i] * (1 - tx) + field[i + 1] * tx) * (1 - ty) + (field[i + cols] * (1 - tx) + field[i + cols + 1] * tx) * ty;
+    };
+    const walls = () => {
+        for (let row = 0; row < rows; row++) {
+            u[row * cols] = 0;
+            u[row * cols + cols - 1] = 0;
+        }
+        for (let col = 0; col < cols; col++) {
+            v[col] = 0;
+            v[(rows - 1) * cols + col] = 0;
+        }
+    };
+
+    const size = Math.hypot(cols, rows);
+    const strokes = Array.from({length: STROKES}, (_, s) => {
+        const angle = Math.random() * Math.PI * 2;
+        const length = size * (0.45 + 0.2 * Math.random());
+        const centre = [cols * (0.3 + 0.4 * Math.random()), rows * (0.3 + 0.4 * Math.random())];
+
+        return {
+            start: 0.04 + s * 0.14 + Math.random() * 0.04,
+            from: [centre[0] - (Math.cos(angle) * length) / 2, centre[1] - (Math.sin(angle) * length) / 2],
+            way: [Math.cos(angle) * length, Math.sin(angle) * length],
+            bend: (Math.random() - 0.5) * 0.5,
+        };
+    });
+
+    for (let step=1; step<=STEPS; step++) {
+        const time = step / STEPS;
+        for (const stroke of strokes) {
+            const k = (time - stroke.start) / STROKE_TIME;
+            if (k < 0 || k > 1) continue;
+            const [wx, wy] = stroke.way;
+            const curve = stroke.bend * Math.sin(Math.PI * k);
+            const x = stroke.from[0] + wx * k - wy * curve;
+            const y = stroke.from[1] + wy * k + wx * curve;
+            const turn = stroke.bend * Math.PI * Math.cos(Math.PI * k);
+            const speed = 1 / (STROKE_TIME * STEPS);
+            const vx = (wx - wy * turn) * speed;
+            const vy = (wy + wx * turn) * speed;
+            for (let row = Math.max(0, Math.floor(y - BRUSH * 2)); row < Math.min(rows, y + BRUSH * 2); row++) {
+                for (let col = Math.max(0, Math.floor(x - BRUSH * 2)); col < Math.min(cols, x + BRUSH * 2); col++) {
+                    const d2 = (col + 0.5 - x) ** 2 + (row + 0.5 - y) ** 2;
+                    const grip = 0.6 * Math.exp(-d2 / (BRUSH * BRUSH)) * Math.sin(Math.PI * k);
+                    const i = row * cols + col;
+                    u[i] += (vx - u[i]) * grip;
+                    v[i] += (vy - v[i]) * grip;
+                }
+            }
+        }
+
+        for (let row=0; row<rows; row++) {
+            for (let col=0; col<cols; col++) {
+                const i = row * cols + col;
+                const x = col + 0.5 - u[i];
+                const y = row + 0.5 - v[i];
+                carriedU[i] = at(u, x, y);
+                carriedV[i] = at(v, x, y);
+            }
+        }
+        u.set(carriedU);
+        v.set(carriedV);
+        walls();
+
+        for (let row=0; row<rows; row++) {
+            for (let col=0; col< cols; col++) {
+                const i = row * cols + col;
+                const right = col < cols - 1 ? u[i + 1] : 0;
+                const left = col > 0 ? u[i - 1] : 0;
+                const up = row < rows - 1 ? v[i + cols] : 0;
+                const down = row > 0 ? v[i - cols] : 0;
+                divergence[i] = 0.5 * (right - left + up - down);
+            }
+        }
+        pressure.fill(0);
+        for (let iteration = 0; iteration < 30; iteration++) {
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const i = row * cols + col;
+                    const p = pressure[i];
+                    const sum = (col < cols - 1 ? pressure[i + 1] : p) + (col > 0 ? pressure[i - 1] : p) + (row < rows - 1 ? pressure[i + cols] : p) + (row > 0 ? pressure[i - cols] : p);
+                    solved[i] = (sum - divergence[i]) / 4;
+                }
+            }
+            pressure.set(solved);
+        }
+        for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+                const i = row * cols + col;
+                const p = pressure[i];
+                u[i] -= 0.5 * ((col < cols - 1 ? pressure[i + 1] : p) - (col > 0 ? pressure[i - 1] : p));
+                v[i] -= 0.5 * ((row < rows - 1 ? pressure[i + cols] : p) - (row > 0 ? pressure[i - cols] : p));
+            }
+        }
+        walls();
+
+        const ease = Math.min(1, time / 0.12) ** 2 * (1 - Math.max(0, (time - 0.7) / 0.3) ** 2);
+        const flow = new Float32Array(n * 2);
+        for (let i = 0; i < n; i++) {
+            flow[i * 2] = u[i] * ease;
+            flow[i * 2 + 1] = v[i] * ease;
+        }
+        flows.push(flow);
+    }
+
+    const record = new Float32Array((STEPS + 1) * n * 4);
+    const offsets = (step) => record.subarray(step * n * 4, (step + 1) * n * 4);
+    const channel = (step, c) => {
+        const field = new Float32Array(n);
+        const source = offsets(step);
+        for (let i = 0; i < n; i++) field[i] = source[i * 4 + c];
+        return field;
+    };
+
+    for (let step=1; step<=STEPS; step++) {
+        const flow = flows[step - 1];
+        const fromX = channel(step - 1, 0);
+        const fromY = channel(step - 1, 1);
+        const here = offsets(step);
+        for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+                const i = row * cols + col;
+                const x = col + 0.5 - flow[i * 2];
+                const y = row + 0.5 - flow[i * 2 + 1];
+                here[i * 4] = -flow[i * 2] + at(fromX, x, y);
+                here[i * 4 + 1] = -flow[i * 2 + 1] + at(fromY, x, y);
+            }
+        }
+    }
+
+    for (let step = STEPS-1; step>=0; step--) {
+        const flow = flows[step];
+        const toX = channel(step + 1, 2);
+        const toY = channel(step + 1, 3);
+        const here = offsets(step);
+        for (let row=0; row<rows; row++) {
+            for (let col=0; col<cols; col++) {
+                const i = row * cols + col;
+                const x = col + 0.5 + flow[i * 2];
+                const y = row + 0.5 + flow[i * 2 + 1];
+                here[i * 4 + 2] = flow[i * 2] + at(toX, x, y);
+                here[i * 4 + 3] = flow[i * 2 + 1] + at(toY, x, y);
+            }
+        }
+    }
+    return record;
+};
+</script>
+
+<script type="text/babel" id="./demo22/slideshow.js">
+import gsap from "gsap";
+import * as THREE from "three/webgpu";
+import { Fn, uniform, texture, uv, vec4, mix, smoothstep, length, min } from "three/tsl";
+import { prefersReducedMotion, crossfade } from "./utils.js";
+import { Stage, cover } from "./webgl/Stage.js";
+import { stir, CELLS, STEPS } from "./demo22/stir.js";
+
+const NEXT = 1;
+const PREV = -1;
+
+export class Slideshow {
+    DOM = {
+        el: null,
+        slides: null,
+        slidesInner: null,
+    };
+    current = 0;
+    slidesTotal = 0;
+    isAnimating = false;
+    isReady = false;
+    uniforms = {
+        progress: uniform(0),
+        flow: null,
+        mapA: null,
+        mapB: null,
+        sizeA: uniform(new THREE.Vector2(1, 1)),
+        sizeB: uniform(new THREE.Vector2(1, 1)),
+    };
+    stirring = null;
+    playing = null;
+    constructor(DOM_el) {
+        this.DOM.el = DOM_el;
+        this.DOM.slides = [...this.DOM.el.querySelectorAll(".slide")];
+        this.DOM.slidesInner = this.DOM.slides.map((item) => item.querySelector(".slide__img"));
+        this.DOM.slides[this.current].classList.add("slide--current");
+        this.slidesTotal = this.DOM.slides.length;
+        this.stage = new Stage(this.DOM.el);
+        this.stage.onLost = () => (this.isReady = false);
+        this.stage.init(this.DOM.slidesInner)
+            .then(() => {
+                this.createScene();
+                return this.stage.compile();
+            })
+            .then(() => {
+                this.isReady = true;
+                this.worker = null;
+                this.prepare();
+            })
+            .catch((error) => console.warn("WebGL unavailable, slides will crossfade.", error));
+    }
+
+    createScene() {
+        const {viewport, textures} = this.stage;
+        this.uniforms.mapA = texture(textures[0]);
+        this.uniforms.mapB = texture(textures[1]);
+        this.flowData = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+        this.flowData.magFilter = this.flowData.minFilter = THREE.LinearFilter;
+        this.uniforms.flow = texture(this.flowData);
+        const { progress, flow, mapA, mapB, sizeA, sizeB } = this.uniforms;
+        const material = new THREE.MeshBasicNodeMaterial({depthTest: false, depthWrite: false});
+        material.colorNode = Fn(() => {
+            const st = uv();
+            const offsets = texture(flow, st);
+            const current = texture(mapA, cover(st.add(offsets.xy), viewport, sizeA)).rgb;
+            const next = texture(mapB, cover(st.add(offsets.zw), viewport, sizeB)).rgb;
+            const stirred = min(length(offsets.xy).mul(4), 1);
+            return vec4(mix(current, next, smoothstep(0.35, 0.65, progress.add(stirred.mul(0.12)))), 1);
+        })();
+        this.plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+        this.stage.scene.add(this.plane);
+        this.stage.onResize = (width, height) => this.plane.scale.set(width, height, 1);
+        this.stage.onResize(this.stage.viewport.value.x, this.stage.viewport.value.y);
+        this.stage.onRender = () => this.pour();
+    }
+
+    grid() {
+        const { x: width, y: height } = this.stage.viewport.value;
+        const cell = Math.sqrt((width * height) / CELLS);
+
+        return {
+            cols: Math.max(8, Math.round(width / cell)),
+            rows: Math.max(8, Math.round(height / cell)),
+        };
+    }
+
+    prepare() {
+        const { cols, rows } = this.grid();
+        if (this.worker) this.worker.postMessage({cols, rows});
+        else setTimeout(() => (this.stirring = {record: stir(cols, rows), cols, rows}), 50);
+    }
+
+    pour() {
+        if (!this.playing) return;
+
+        const { record, cols, rows } = this.playing;
+        const n = cols * rows;
+        const at = this.uniforms.progress.value * STEPS;
+        const step = Math.min(Math.floor(at), STEPS - 1);
+        const t = at - step;
+        const a = step * n * 4;
+        const b = a + n * 4;
+        const half = THREE.DataUtils.toHalfFloat;
+        const data = this.flowData.image.data;
+        for (let i=0; i<n*4; i+=2) {
+            data[i] = half((record[a + i] * (1 - t) + record[b + i] * t) / cols);
+            data[i + 1] = half((record[a + i + 1] * (1 - t) + record[b + i + 1] * t) / rows);
+        }
+        this.flowData.needsUpdate = true;
+    }
+
+    next() {
+        this.navigate(NEXT);
+    }
+
+    prev() {
+        this.navigate(PREV);
+    }
+
+    navigate(direction) {
+        if (this.isAnimating) return false;
+        this.isAnimating = true;
+
+        const previous = this.current;
+        this.current = direction === 1 ? (this.current < this.slidesTotal - 1 ? ++this.current : 0) : this.current > 0 ? --this.current : this.slidesTotal - 1;
+        const currentSlide = this.DOM.slides[previous];
+        const upcomingSlide = this.DOM.slides[this.current];
+
+        if (prefersReducedMotion.matches || !this.isReady) {
+            upcomingSlide.classList.add("slide--current");
+            crossfade(currentSlide, upcomingSlide, () => {
+                currentSlide.classList.remove("slide--current");
+                this.isAnimating = false;
+            });
+            return;
+        }
+
+        const { progress, mapA, mapB, sizeA, sizeB } = this.uniforms;
+        const [first, second] = direction === NEXT ? [previous, this.current] : [this.current, previous];
+        this.setImage(mapA, sizeA, first);
+        this.setImage(mapB, sizeB, second);
+        const {cols, rows} = this.grid();
+        const ready = this.stirring;
+        this.playing = ready && ready.cols === cols && ready.rows === rows ? ready : {record: stir(cols, rows), cols, rows};
+        this.prepare();
+        this.flowData.image = {data: new Uint16Array(cols * rows * 4), width: cols, height: rows};
+
+        const from = direction === NEXT ? 0 : 1;
+        progress.value = from;
+        this.stage.render();
+        this.stage.show();
+
+        gsap.timeline({onComplete: () => {
+            upcomingSlide.classList.add("slide--current"); 
+            currentSlide.classList.remove("slide--current"); 
+            this.stage.hide(); this.isAnimating = false;}
+        }).to(progress, {
+            duration: 1.2,
+            ease: "sine.inOut",
+            value: 1 - from,
+            onUpdate: () => this.stage.render(),
+        });
+    }
+
+    setImage(map, size, index) {
+        const image = this.stage.textures[index];
+        map.value = image;
+        size.value.set(image.image.width, image.image.height);
+    }
+}
+</script>
+
+<script type="text/babel" id="main">
+import gsap from "gsap";
+import { Observer } from "gsap/Observer";
+import { preloadImages } from "./utils.js";
+import { Slideshow } from "./demo22/slideshow.js";
+
+gsap.registerPlugin(Observer);
+
+const IMG_BASE = "https://raw.githubusercontent.com/codrops/SlideshowAnimations/refs/heads/main/img/";
+for (const el of document.querySelectorAll(".slide__img[data-img]")) {
+    el.style.backgroundImage = `url(${IMG_BASE}${el.dataset.img}.jpg)`;
+}
+
+const slides = document.querySelector(".slides");
+const slideshow = new Slideshow(slides);
+
+document.querySelector(".slides-nav__item--prev").addEventListener("click", () => slideshow.prev());
+document.querySelector(".slides-nav__item--next").addEventListener("click", () => slideshow.next());
+
+let fresh = true;
+let lastWheel = 0;
+let strength = 0;
+let peak = 0;
+
+window.addEventListener("wheel", (event) => {
+    const now = performance.now();
+    const current = Math.abs(event.deltaX) + Math.abs(event.deltaY);
+    const fading = strength < peak * 0.6;
+    if (now - lastWheel > 200 || (fading && current > strength * 1.5 + 4)) {
+        fresh = true;
+        peak = 0;
+    }
+    peak = Math.max(peak, current);
+    strength = current;
+    lastWheel = now;
+}, {capture: true, passive: true});
+
+const move = (step) => {
+    if (!fresh || slideshow.isAnimating) return;
+    fresh = false;
+    step();
+};
+
+Observer.create({
+    type: "wheel,touch,pointer", 
+    onDown: () => move(() => slideshow.prev()), 
+    onUp: () => move(() => slideshow.next()), 
+    onPress: () => (fresh = true), wheelSpeed: -1, tolerance: 10
+});
+
+document.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") slideshow.prev();
+    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") slideshow.next();
+});
+
+Promise.all([preloadImages(".slide__img"), document.fonts.ready]).then(() => {
+    setTimeout(() => document.body.classList.remove("loading"), 500);
+});
+</script>
+</body>
+</html>
