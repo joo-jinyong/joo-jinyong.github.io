@@ -320,41 +320,17 @@
     }
 </style>
 
-<script src="https://unpkg.com/typescript@5.7.3/lib/typescript.js"></script>
 <script type="text/javascript">
 document.addEventListener("DOMContentLoaded", async () => {
-    const ts = window.ts, entryId = "main", modules = {};
+    const entryId = "main", modules = {};
     const IMPORT_RE = /import\s+(?:[^'"]+from\s+)?['"]([^'"]+)['"]/g;
     const extractImports = (code) => [...code.matchAll(IMPORT_RE)].map(([, dep]) => dep);
-    const transpile = (code, fileName) => {
-        const result = ts.transpileModule(code, {
-            compilerOptions: {
-                target: ts.ScriptTarget.ES2020,
-                module: ts.ModuleKind.ESNext,
-                jsx: ts.JsxEmit.ReactJSX,
-                inlineSourceMap: true,
-            },
-            fileName: fileName + ".tsx",
-            reportDiagnostics: true,
-        });
-
-        if (result.diagnostics?.length > 0) {
-            result.diagnostics.forEach((d) => {
-                const msg = ts.flattenDiagnosticMessageText(d.messageText, "\n");
-                const level = d.category === ts.DiagnosticCategory.Error ? "error" : "warn";
-                console[level](`[${fileName}] TS${d.code}: ${msg}`);
-            });
-        }
-
-        return result.outputText;
-    };
 
     [...document.querySelectorAll('script[type="text/babel"]')].forEach((script) => {
-        const id = script.id;
-        const compiled = transpile(script.textContent, id);
-        modules[id] = {
-            original: compiled,
-            deps: extractImports(compiled),
+        const original = script.textContent;
+        modules[script.id] = {
+            original,
+            deps: extractImports(original),
             url: null,
         };
         script.remove();
