@@ -1,0 +1,2152 @@
+<!doctype html>
+
+<html lang="en" class="js">
+<head>
+<title>Turning Corridors Gallery Scroll Effect</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Walk white gallery corridors joined at sharp corners and steps, each ending in a large picture. Made with three.js, GSAP and Lenis. Part of Codrops' Depth Scroll Effects." />
+<meta name="keywords" content="slideshow, transition, image transition, image animation, gsap, modern" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Codrops" />
+<meta property="og:title" content="Turning Corridors Gallery Scroll Effect" />
+<meta property="og:description" content="Walk white gallery corridors joined at sharp corners and steps, each ending in a large picture. Made with three.js, GSAP and Lenis. Part of Codrops' Depth Scroll Effects." />
+<meta property="og:image" content="https://tympanus.net/Demos/DepthScrollEffects/og-image.jpg" />
+<meta property="og:url" content="https://lnkd.in/p/gkh3ihkR" />
+
+<link rel="canonical" href="https://lnkd.in/p/gkh3ihkR" />
+<link rel="icon" href="https://tympanus.net/favicon/favicon.ico" />
+<style type="text/css">
+    @font-face {
+        font-family: "Host Grotesk";
+        src: url("https://raw.githubusercontent.com/codrops/DepthScrollEffects/refs/heads/main/fonts/HostGrotesk-Latin.woff2") format("woff2");
+        font-weight: 300 800;
+        font-style: normal;
+        font-display: block;
+    }
+
+    *, *::after, *::before {
+        box-sizing: border-box;
+    }
+
+    :root {
+        font-size: 93.75%;
+        --color-text: rgb(255 255 255 / 50%);
+        --color-strong: #fff;
+        --color-bg: #000;
+        --color-link: rgb(255 255 255 / 70%);
+        --color-link-hover: #fff;
+        --font: "Host Grotesk", sans-serif;
+        --s-15: 15px;
+        --s-30: 30px;
+        --s-60: 60px;
+        --margin: var(--s-30);
+        --glass: rgb(12 12 12 / 58%);
+        --glass-edge: rgb(255 255 255 / 12%);
+        --glass-pad-y: 9px;
+        --glass-pad-x: 14px;
+    }
+
+    .is-room {
+        --color-text: rgb(0 0 0 / 55%);
+        --color-strong: #000;
+        --color-link: rgb(0 0 0 / 70%);
+        --color-link-hover: #000;
+        --color-panel: rgb(255 255 255 / 85%);
+        --glass: rgb(250 249 247 / 62%);
+        --glass-edge: rgb(0 0 0 / 8%);
+    }
+
+    .is-haze {
+        --color-bg: #f2f1ee;
+    }
+
+    body {
+        margin: 0;
+        color: var(--color-text);
+        background-color: var(--color-bg);
+        font-family: var(--font);
+        font-weight: 400;
+        font-size: 0.8667rem;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    @media (scripting: enabled) {
+        .loading {
+            &::before,
+            &::after {
+                content: "";
+                position: fixed;
+                z-index: 10000;
+            }
+
+            &::before {
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: var(--color-bg);
+            }
+
+            &::after {
+                top: 50%;
+                left: 50%;
+                width: 100px;
+                height: 1px;
+                margin: 0 0 0 -50px;
+                background: var(--color-link);
+                animation: loaderAnim 1.5s ease-in-out infinite alternate forwards;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .loading::after {
+            animation: none;
+        }
+    }
+
+    @keyframes loaderAnim {
+        0% {
+            transform: scaleX(0);
+            transform-origin: 0% 50%;
+        }
+
+        50% {
+            transform: scaleX(1);
+            transform-origin: 0% 50%;
+        }
+
+        50.1% {
+            transform: scaleX(1);
+            transform-origin: 100% 50%;
+        }
+
+        100% {
+            transform: scaleX(0);
+            transform-origin: 100% 50%;
+        }
+    }
+
+    a {
+        text-decoration: none;
+        color: var(--color-link);
+        cursor: pointer;
+    }
+
+    a:hover {
+        color: var(--color-link-hover);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .frame, .frame a, .panel__toggle {
+        transition: color 0.4s;
+    }
+
+    .frame {
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        padding: calc(var(--s-30) - var(--glass-pad-y)) calc(var(--margin) - var(--glass-pad-x));
+        display: grid;
+        grid-template-columns: 100%;
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "head" "credit" "tags";
+        row-gap: 0.5rem;
+        justify-items: start;
+        pointer-events: none;
+    }
+
+    @media (min-width: 53em) {
+        .frame {
+            grid-template-columns: 1fr auto 1fr;
+            grid-template-rows: auto 1fr;
+            grid-template-areas: "head credit ." "tags tags tags";
+        }
+
+        .frame__credit {
+            justify-self: center;
+            text-align: center;
+        }
+    }
+
+    .frame__credit {
+        grid-area: credit;
+        align-self: start;
+        margin: 0;
+        color: var(--color-strong);
+    }
+
+    .frame__credit a {
+        color: var(--color-strong);
+    }
+
+    .frame__hint,
+    .frame__room {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        translate: -50% -50%;
+        margin: 0;
+        color: var(--color-strong);
+        font-size: 1rem;
+        white-space: nowrap;
+    }
+
+    .no-js .frame__hint,
+    .no-webgl .frame__hint {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .frame__hint {
+            display: none;
+        }
+    }
+
+    .frame__room {
+        display: flex;
+        align-items: center;
+        gap: 0.75em;
+        cursor: pointer;
+        pointer-events: auto;
+    }
+
+    .frame__room-check {
+        appearance: none;
+        flex: none;
+        color: inherit;
+        width: 40px;
+        height: 22px;
+        margin: 0;
+        border: 1px solid currentColor;
+        border-radius: 11px;
+        background: radial-gradient(circle, currentColor 7px, transparent 7.5px) no-repeat 2px 50% / 16px 16px;
+        cursor: pointer;
+        transition:
+            background-position 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+            background-color 0.4s,
+            border-color 0.4s;
+    }
+
+    .frame__room-check:checked {
+        background-color: currentColor;
+        background-image: radial-gradient(circle, #fff 7px, transparent 7.5px);
+        background-position: calc(100% - 2px) 50%;
+    }
+
+    .no-js .frame__room,
+    .no-webgl .frame__room {
+        display: none;
+    }
+
+    .frame:has(.frame__scroll) {
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas: "head" "credit" "scroll" "tags";
+    }
+
+    @media (min-width: 53em) {
+        .frame:has(.frame__scroll) {
+            grid-template-rows: auto 1fr;
+            grid-template-areas: "head credit ." "tags scroll .";
+        }
+    }
+
+    .frame__scroll {
+        grid-area: scroll;
+        align-self: end;
+        justify-self: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--s-15);
+        margin: 0 0 var(--s-15);
+        color: var(--color-strong);
+    }
+
+    @media (min-width: 53em) {
+        .frame__scroll {
+            margin: 0;
+        }
+    }
+
+    .frame__scroll::before {
+        content: "";
+        width: 1px;
+        height: var(--s-30);
+        background: var(--color-link);
+        animation: scrollLineAnim 1.6s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .frame__scroll::before {
+            animation: none;
+        }
+    }
+
+    @keyframes scrollLineAnim {
+        0% {
+            transform: scaleY(0);
+            transform-origin: 50% 0%;
+        }
+
+        50% {
+            transform: scaleY(1);
+            transform-origin: 50% 0%;
+        }
+
+        50.1% {
+            transform: scaleY(1);
+            transform-origin: 50% 100%;
+        }
+
+        100% {
+            transform: scaleY(0);
+            transform-origin: 50% 100%;
+        }
+    }
+
+    .no-js .frame__scroll,
+    .no-webgl .frame__scroll {
+        display: none;
+    }
+
+    .frame a {
+        position: relative;
+        overflow: hidden;
+        white-space: nowrap;
+        pointer-events: auto;
+    }
+
+    .frame a::before {
+        content: "";
+        height: 1px;
+        width: 100%;
+        background: currentColor;
+        position: absolute;
+        left: 0;
+        top: 92%;
+        transition: transform 0.3s;
+        transform-origin: 0% 50%;
+    }
+
+    .frame a:hover::before {
+        transform: scaleX(0);
+        transform-origin: 100% 50%;
+    }
+
+    .frame__title {
+        margin: 0;
+        font: inherit;
+        color: var(--color-strong);
+    }
+
+    .frame__links,
+    .frame__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+    }
+
+    .frame__tags {
+        grid-area: tags;
+        align-self: end;
+    }
+
+    .frame__demos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .frame__demo--current {
+        color: var(--color-strong);
+    }
+
+    .frame__head {
+        grid-area: head;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .frame__head,
+    .frame__credit,
+    .frame__tags,
+    .frame__scroll,
+    .frame__hint,
+    .frame__room {
+        padding: var(--glass-pad-y) var(--glass-pad-x);
+        border: 1px solid var(--glass-edge);
+        border-radius: 10px;
+        background: var(--glass);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        transition:
+            color 0.4s,
+            background-color 0.6s,
+            border-color 0.6s;
+    }
+
+    .frame__hint,
+    .frame__room {
+        padding: 0.7em 1.2em;
+    }
+
+    .frame__room {
+        padding-left: 0.8em;
+    }
+
+    .frame__tags {
+        justify-self: start;
+    }
+
+    @media (max-width: 52.99em) {
+        .frame__head,
+        .frame__credit,
+        .frame__tags {
+            justify-self: stretch;
+        }
+    }
+
+    .corridor {
+        position: fixed;
+        inset: 0;
+    }
+
+    .corridor__canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .corridor__pictures {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .corridor__item {
+        margin: 0;
+    }
+
+    .corridor__img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .track {
+        height: 1000vh;
+    }
+
+    .no-js .corridor,
+    .no-webgl .corridor {
+        position: static;
+        padding: 150px var(--margin) var(--s-60);
+    }
+
+    .no-js .corridor__canvas,
+    .no-webgl .corridor__canvas,
+    .no-js .track,
+    .no-webgl .track {
+        display: none;
+    }
+
+    .no-js .corridor__pictures,
+    .no-webgl .corridor__pictures {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: var(--s-15);
+    }
+
+    .no-js .corridor__item,
+    .no-webgl .corridor__item {
+        aspect-ratio: 4 / 5;
+    }
+
+    html.lenis, html.lenis body {
+        height: auto;
+    }
+
+    .lenis:not(.lenis-autoToggle).lenis-stopped {
+        overflow: clip;
+    }
+
+    .panel {
+        position: fixed;
+        z-index: 1001;
+        top: calc(var(--s-30) - var(--glass-pad-y, 0px));
+        right: calc(var(--margin) - var(--glass-pad-x, 0px));
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        justify-items: end;
+        gap: var(--s-15);
+        max-height: calc(100% - var(--s-60));
+    }
+
+    .panel__toggle,
+    .panel__button,
+    .panel__choice {
+        font: inherit;
+        color: var(--color-link);
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+
+    .panel__toggle:hover,
+    .panel__button:hover,
+    .panel__choice:hover {
+        color: var(--color-link-hover);
+    }
+
+    .panel__toggle,
+    .panel__toggle:hover {
+        color: var(--color-strong);
+    }
+
+    .panel__toggle {
+        padding: var(--glass-pad-y, 0) var(--glass-pad-x, 0);
+        border: 1px solid var(--glass-edge, transparent);
+        border-radius: 10px;
+        background: var(--glass, none);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        transition:
+            color 0.4s,
+            background-color 0.6s,
+            border-color 0.6s;
+    }
+
+    @media (max-width: 52.99em) {
+        .panel {
+            display: none;
+        }
+        .panel__toggle {
+            border-color: transparent;
+            background: none;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+
+    .panel__body {
+        display: grid;
+        align-content: start;
+        gap: var(--s-30);
+        width: 360px;
+        max-width: calc(100vw - 2 * var(--margin));
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: var(--s-15);
+        background: var(--color-panel, rgb(0 0 0 / 82%));
+        transition: background-color 0.6s;
+    }
+
+    .panel__body[hidden] {
+        display: none;
+    }
+
+    .panel__group {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .panel__title {
+        margin-bottom: 0.5rem;
+        padding: 0;
+        color: var(--color-strong);
+    }
+
+    .panel__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 90px 45px;
+        align-items: center;
+        gap: var(--s-15);
+    }
+
+    .panel__row--check {
+        grid-template-columns: minmax(0, 1fr) auto;
+        cursor: pointer;
+    }
+
+    .panel__check {
+        width: var(--s-15);
+        height: var(--s-15);
+        margin: 0;
+        accent-color: var(--color-strong);
+        cursor: pointer;
+    }
+
+    .panel__row--choices {
+        grid-template-columns: 100%;
+        gap: 0.25rem;
+    }
+
+    .panel__range {
+        width: 100%;
+        height: var(--s-15);
+        margin: 0;
+        accent-color: var(--color-strong);
+    }
+
+    .panel__value {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .panel__choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+    }
+
+    .panel__choice[aria-pressed="true"] {
+        color: var(--color-strong);
+    }
+
+    .panel__actions {
+        display: flex;
+        gap: 1rem;
+    }
+</style>
+
+<script type="text/javascript">
+document.addEventListener("DOMContentLoaded", async () => {
+    const entryId = "main", modules = {};
+    const IMPORT_RE = /import\s+(?:[^'"]+from\s+)?['"]([^'"]+)['"]/g;
+    const extractImports = (code) => [...code.matchAll(IMPORT_RE)].map(([, dep]) => dep);
+
+    [...document.querySelectorAll('script[type="text/babel"]')].forEach((script) => {
+        const original = script.textContent;
+        modules[script.id] = {
+            original,
+            deps: extractImports(original),
+            url: null,
+        };
+        script.remove();
+    });
+
+    const visited = new Set(), order = [];
+    function visit(id) {
+        if (visited.has(id)) return;
+        visited.add(id);
+        modules[id].deps.forEach((dep) => modules[dep] && visit(dep));
+        order.push(id);
+    }
+    visit(entryId);
+
+    const importmapPins = (() => {
+        const tag = document.querySelector('script[type="importmap"]');
+        if (!tag) return new Set();
+        try {
+            return new Set(Object.keys(JSON.parse(tag.textContent).imports || {}));
+        } catch {
+            return new Set();
+        }
+    })();
+    const resolveExternal = (dep) => (importmapPins.has(dep) ? dep : `https://esm.sh/${dep}`);
+    order.forEach((id) => {
+        let code = modules[id].original;
+        modules[id].deps.forEach((dep) => {
+            if (modules[dep]) code = code.replace(new RegExp(`(['"])${dep}\\1`, "g"), `"__${dep}__"`);
+            else code = code.replace(new RegExp(`(['"])${dep}\\1`, "g"), `"${resolveExternal(dep)}"`);
+        });
+        modules[id].code = code;
+    });
+
+    order.forEach((id) => {
+        const module = modules[id];
+        const code = module.code.replace(/"__([^"]+)__"/g, (_, dep) => (modules[dep]?.url ? `"${modules[dep].url}"` : `"__${dep}__"`));
+        module.url = URL.createObjectURL(new Blob([code], {type: "text/javascript"}));
+    });
+
+    await import(modules[entryId].url);
+    order.forEach((id) => URL.revokeObjectURL(modules[id].url));
+});
+</script>
+</head>
+
+<body class="loading">
+<main>
+    <div class="corridor" data-corridor>
+        <canvas class="corridor__canvas" aria-hidden="true"></canvas>
+        <div class="corridor__pictures">
+            <figure class="corridor__item"><img class="corridor__img" data-img="11" width="960" height="1200" alt="A silhouette between city towers at night, a horned shape in the pink clouds above" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="22" width="960" height="1200" alt="A small figure on a hill covered in red flowers under a blue sky" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="40" width="960" height="1200" alt="A blurred head in silhouette, an orange glow at the eyes, against blue" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="3" width="960" height="1200" alt="A blurred blue sky with a white swirl, framed by green leaves" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="5" width="960" height="1200" alt="A close-up of glossy pink lips" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="46" width="960" height="1200" alt="A woman with tousled blond hair, her hands blurred near her face" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="21" width="960" height="1200" alt="Daisies and red flowers in the grass against a blue sky" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="55" width="960" height="1200" alt="A glowing amber shape balanced on a stack of stones against orange-red" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="56" width="960" height="1200" alt="A face behind windswept dark hair, a fur collar below" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="1" width="960" height="1200" alt="A city at night in haze, streaks of orange light and a red neon sign reading “Save our souls”" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="39" width="960" height="1200" alt="A figure and a white deer on a grassy hill under a great white cloud" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="48" width="960" height="1200" alt="Glassware glinting on a dark table beside a vase of small white flowers" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="51" width="960" height="1200" alt="A woman in white beside a white vase, blurred" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="52" width="960" height="1200" alt="A face with closed eyes, a red star painted under one eye" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="44" width="960" height="1200" alt="A figure pouring from a bottle in tall grass against red" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="27" width="960" height="1200" alt="A dark-haired person holding a white daisy to their face" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="18" width="960" height="1200" alt="A blurred face in red against dark trees" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="24" width="960" height="1200" alt="A face with blond hair, the shadow of leaves across one eye" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="10" width="960" height="1200" alt="A figure in a white bucket hat with a veil over the face, beside a white tent and a green mushroom" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="49" width="960" height="1200" alt="A white dog beside a vase of dried flowers on a white tablecloth" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="43" width="960" height="1200" alt="A face in deep shadow, a white glare across one cheek, against dark green" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="26" width="960" height="1200" alt="A face peeking out between two large pale shapes" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="16" width="960" height="1200" alt="A face hidden by a bunch of pale flowers" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="34" width="960" height="1200" alt="A light hovering over a dark meadow before a line of pine trees at night" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="54" width="960" height="1200" alt="A face in fern-shaped shadow, a spray of sparks in front" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="9" width="960" height="1200" alt="Halved citrus and twisting yellow peel" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="20" width="960" height="1200" alt="A blurred orange flower against dark green" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="12" width="960" height="1200" alt="Lit lamps standing in the sea at dusk" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="31" width="960" height="1200" alt="A still life of roses, a lily, a fig and a dark stone" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="8" width="960" height="1200" alt="A blurred profile in red and blue against a yellow ground" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="19" width="960" height="1200" alt="A tree and a white car on a hill under a blue sky" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="29" width="960" height="1200" alt="A palm tree and a white car on a small island, reflected in still water at dusk" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="2" width="960" height="1200" alt="A dark garden at night, a pale path through the grass and a faint blue light between the trees" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="37" width="960" height="1200" alt="A horse silhouetted on a ridge before a beam of blue light" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="4" width="960" height="1200" alt="Pink flowers against a grey-blue sky" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="30" width="960" height="1200" alt="A figure in a sequinned jacket playing a trumpet, a glowing ring behind the head" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="14" width="960" height="1200" alt="A palm tree silhouetted against a glowing red sky at night" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="13" width="960" height="1200" alt="A single tree under an orange cloud on a green hill" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="36" width="960" height="1200" alt="A face in shadow under a pale bob, an orange glow across the coat" /></figure>
+            <figure class="corridor__item"><img class="corridor__img" data-img="25" width="960" height="1200" alt="A woman looking over her bare shoulder" /></figure>
+        </div>
+    </div>
+
+    <div class="track" aria-hidden="true"></div>
+</main>
+
+<script type="importmap">
+{
+    "imports": {
+        "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+        "gsap": "https://esm.sh/gsap@3.15.1",
+        "lenis": "https://esm.sh/lenis@1.3.30"
+    }
+}
+</script>
+<script type="text/babel" id="./utils.js">
+export const DEG = Math.PI / 180;
+
+export const mod = (n, m) => ((n % m) + m) % m;
+
+export const fract = (x) => x - Math.floor(x);
+
+export const smooth = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+};
+
+export const hash = (n, seed) => fract(Math.sin(n * 91.3458 + seed * 47.853) * 43758.5453);
+
+export const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+export const shuffle = (list, random) => {
+    for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+};
+
+export const shuffled = (count, seed) =>
+    shuffle(Array.from({ length: count }, (_, i) => i), seeded(seed));
+
+export const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+</script>
+
+<script type="text/babel" id="./spring.js">
+import gsap from "gsap";
+import { reducedMotion } from "./utils.js";
+
+const STIFFNESS = 5.4;
+const moving = new Set();
+let ticking = false;
+const tick = (time, deltaTime) => {
+    const dt = Math.min(deltaTime / 1000, 0.1);
+    for (const spring of [...moving]) spring.step(dt);
+};
+
+const frequency = (lag) => STIFFNESS / Math.max(lag, 0.001);
+
+export function createSpring(object, { lag = 0.5, restDelta = 0.001, onUpdate } = {}) {
+    if (!ticking) {
+        gsap.ticker.add(tick, false, true);
+        ticking = true;
+    }
+    const goals = {};
+    const speeds = {};
+    let own = frequency(lag);
+    let omega = own;
+    let waiting = [];
+
+    const settle = () => {
+        moving.delete(spring);
+        const callbacks = waiting;
+        waiting = [];
+        for (const callback of callbacks) callback();
+    };
+
+    const spring = {
+        to(values, {lag} = {}) {
+            omega = lag === undefined ? own : frequency(lag);
+            if (reducedMotion.matches) return spring.jump(values);
+            for (const key in values) {
+                goals[key] = values[key];
+                speeds[key] ??= 0;
+            }
+            moving.add(spring);
+            return spring;
+        },
+
+        jump(values) {
+            for (const key in values) {
+                object[key] = goals[key] = values[key];
+                speeds[key] = 0;
+            }
+            onUpdate?.(object);
+            if (moving.has(spring) && Object.keys(goals).every((key) => object[key] === goals[key] && speeds[key] === 0)) settle();
+            return spring;
+        },
+
+        config({lag}) {
+            own = omega = frequency(lag);
+            return spring;
+        },
+
+        getVelocity: (key) => speeds[key] ?? 0,
+
+        isActive: () => moving.has(spring),
+
+        onRest(callback) {
+            if (moving.has(spring)) waiting.push(callback);
+            else callback();
+            return spring;
+        },
+
+        step(dt) {
+            const decay = Math.exp(-omega * dt);
+            let still = true;
+            for (const key in goals) {
+                const goal = goals[key];
+                const x = object[key] - goal;
+                const v = speeds[key];
+                const pull = v + omega * x;
+                const nextX = (x + pull * dt) * decay;
+                const nextV = (v - omega * pull * dt) * decay;
+                if (Math.abs(nextX) < restDelta && Math.abs(nextV) / 60 < restDelta) {
+                    object[key] = goal;
+                    speeds[key] = 0;
+                } else {
+                    object[key] = goal + nextX;
+                    speeds[key] = nextV;
+                    still = false;
+                }
+            }
+            onUpdate?.(object);
+            if (still) settle();
+        },
+    };
+    return spring;
+}
+
+export const wobble = (body, goal, stiff, damping, elapsed) => {
+    const steps = Math.ceil(elapsed * 240);
+    const dt = elapsed / steps;
+    for (let k = 0; k < steps; k++) {
+        body.speed += (stiff * stiff * (goal - body.at) - 2 * damping * stiff * body.speed) * dt;
+        body.at += body.speed * dt;
+    }
+};
+</script>
+
+<script type="text/babel" id="./tilt.js">
+import { reducedMotion } from "./utils.js";
+
+const TILT = 20;
+const clamp = (value) => Math.max(-1, Math.min(1, value));
+
+export function followTilt(onTilt) {
+    if (!window.DeviceOrientationEvent || !window.matchMedia("(pointer: coarse)").matches) return;
+    let rest = null;
+    const read = (event) => {
+        if (event.beta === null || event.gamma === null || reducedMotion.matches) return;
+
+        const turned = screen.orientation?.angle ?? ((window.orientation ?? 0) + 360) % 360;
+        const [across, up] = turned === 90 ? [event.beta, -event.gamma] : turned === 270 ? [-event.beta, event.gamma] : turned === 180 ? [-event.gamma, -event.beta] : [event.gamma, event.beta];
+
+        if (rest?.turned !== turned) rest = {turned, across, up};
+        onTilt(clamp((across - rest.across) / TILT), clamp((up - rest.up) / TILT));
+    };
+    const listen = () => {
+        window.removeEventListener("deviceorientation", read);
+        window.addEventListener("deviceorientation", read);
+    };
+    listen();
+
+    if (typeof DeviceOrientationEvent.requestPermission !== "function") return;
+    const ask = () => {
+        if (rest) return window.removeEventListener("pointerup", ask);
+        DeviceOrientationEvent.requestPermission()
+            .then((answer) => {
+                if (answer === "prompt") return;
+                window.removeEventListener("pointerup", ask);
+                if (answer === "granted") listen();
+            })
+            .catch(() => {});
+    };
+    window.addEventListener("pointerup", ask);
+}
+</script>
+
+<script type="text/babel" id="./view.js">
+export class View {
+    constructor(stage, live) {
+        this.stage = stage;
+        this.live = live;
+
+        this.pointer = {x: 0, y: 0};
+
+        this.speed = 0;
+
+        this.frame = 0;
+    }
+
+    resize() {
+        this.vw = window.innerWidth;
+        this.vh = window.innerHeight;
+        this.stage.resize();
+        this.state = null;
+    }
+
+    get pace() {
+        return Math.min(1, Math.abs(this.speed));
+    }
+
+    changed(...values) {
+        const state = [...values, this.speed, this.pointer.x, this.pointer.y, this.vw, this.vh, ...Object.values(this.live)].join();
+        if (state === this.state) return false;
+        this.state = state;
+        this.frame++;
+        return true;
+    }
+
+    place(item, spec) {
+        this.stage.place(item, spec);
+        this.keep(item);
+    }
+
+    keep(item) {
+        item.frame = this.frame;
+    }
+
+    sweep(items) {
+        for (const item of items) if (item.frame !== this.frame) this.stage.hide(item);
+    }
+}
+</script>
+
+<script type="text/babel" id="./corridor.js">
+import { createSpring } from "./spring.js";
+import { DEG, mod } from "./utils.js";
+import { View } from "./view.js";
+
+export class Corridor extends View {
+    constructor(count, stage, live, size = count) {
+        super(stage, live);
+
+        this.size = size;
+        this.walls = [0, 1].map((side) =>
+            Array.from({length: size}, (_, n) => {
+                const picture = stage.picture((2 * n + side) % count);
+
+                const follow = {progress: 0};
+                const spring = createSpring(follow, {lag: 0.001, restDelta: 0.0001});
+
+                return {picture, follow, spring, n: null, shown: false, frame: -1, drawn: -1};
+            }),
+        );
+
+        this.back = 0;
+        this.backTarget = 0;
+        this.resize();
+    }
+
+    render(progress) {
+        const S = this.live;
+        const trail = S.trail / 1000;
+        const time = performance.now() / 1000;
+        const elapsed = time - (this.time ?? time);
+        this.time = time;
+
+        const trailing = this.walls.some((items) => items.some((item) => item.frame === this.frame && item.spring.isActive()));
+        if (this.last !== undefined && progress !== this.last) {
+            const target = progress > this.last ? 0 : 1;
+            if (target !== this.backTarget && !trailing) this.back = target;
+            this.backTarget = target;
+        }
+        this.last = progress;
+        this.back += (this.backTarget - this.back) * (1 - Math.exp(-elapsed / 0.3));
+        if (Math.abs(this.backTarget - this.back) < 0.001) this.back = this.backTarget;
+        if (!this.changed(progress, trailing && time, this.back)) return;
+
+        const height = (S.height / 100) * this.vh;
+        const width = height * S.ratio;
+        const step = width * (1 + S.gap / 100);
+        const { near, far } = this.stage.shape({S, width, height, step, vw: this.vw, vh: this.vh, pointer: this.pointer, speed: this.speed, size: this.size});
+
+        for (let side = 0; side < 2; side++) {
+            const items = this.walls[side];
+            const shift = side * S.offset;
+            const turn = (side ? -1 : 1) * S.angle * DEG;
+            const first = Math.ceil(progress - shift - near);
+            const last = Math.floor(progress - shift + far);
+
+            let ahead = -Infinity;
+            for (let n = first; n <= last; n++) {
+                const item = items[mod(n, this.size)];
+                const now = n + shift - progress;
+                const depth = (1 - this.back) * Math.max(0, now) + this.back * Math.max(0, far - now);
+                if (item.n !== n || item.frame !== this.frame - 1) {
+                    item.n = n;
+                    const before = items[mod(n - 1, this.size)];
+                    const after = items[mod(n + 1, this.size)];
+                    const from = before.n === n - 1 && before.frame === this.frame ? before.follow.progress : after.n === n + 1 ? after.follow.progress : progress;
+                    item.spring.jump({progress: from});
+                }
+                item.spring.to({progress}, {lag: Math.max(0.001, trail * depth)});
+                item.frame = this.frame;
+                const u = Math.max(n + shift - item.follow.progress, ahead + 1 / (1 + S.gap / 100));
+                ahead = u;
+
+                if (u < -near) continue;
+                item.drawn = this.frame;
+                this.stage.place(item.picture, u, turn, side ? 1 : -1);
+                item.shown = true;
+            }
+
+            for (const item of items) {
+                if (item.shown && item.drawn !== this.frame) {
+                    item.shown = false;
+                    this.stage.hide(item.picture);
+                }
+            }
+        }
+
+        this.stage.render();
+    }
+}
+</script>
+
+<script type="text/babel" id="./panel.js">
+export const RATIOS = [
+    ["1:1", 1],
+    ["4:5", 4 / 5],
+    ["3:4", 3 / 4],
+    ["2:3", 2 / 3],
+    ["9:16", 9 / 16],
+    ["4:3", 4 / 3],
+    ["3:2", 3 / 2],
+    ["16:9", 16 / 9],
+];
+
+const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+};
+
+const decimals = (step) => (step < 0.1 ? 2 : step < 1 ? 1 : 0);
+
+export function createPanel(SETTINGS, GROUPS, onChange) {
+    const DEFAULTS = { ...SETTINGS };
+    const panel = el("aside", "panel");
+    panel.setAttribute("aria-label", "Settings");
+
+    const toggle = el("button", "panel__toggle", "Settings");
+    toggle.type = "button";
+    const body = el("div", "panel__body");
+    body.id = "panel-body";
+    toggle.setAttribute("aria-controls", body.id);
+    const setOpen = (open) => {
+        toggle.setAttribute("aria-expanded", open);
+        body.hidden = !open;
+    };
+    toggle.addEventListener("click", () => setOpen(body.hidden));
+    setOpen(false);
+
+    const controls = [];
+    const writeLink = () => {
+        const changed = controls.filter(({key}) => SETTINGS[key] !== DEFAULTS[key]).map(({key}) => `${key}=${Number(SETTINGS[key].toFixed(4))}`);
+        history.replaceState(null, "", changed.length ? `#${changed.join("&")}` : window.location.pathname + window.location.search);
+    };
+    let writing = null;
+    const linkSoon = () => {
+        clearTimeout(writing);
+        writing = setTimeout(writeLink, 300);
+    };
+
+    const readLink = () => {
+        const link = new URLSearchParams(window.location.hash.slice(1));
+        for (const {key, allowed} of controls) {
+            const given = link.has(key) ? Number(link.get(key)) : NaN;
+            const value = Number.isFinite(given) ? allowed(given) : DEFAULTS[key];
+            if (value !== SETTINGS[key]) onChange(key, value);
+        }
+    };
+
+    const showAll = () => {
+        for (const control of controls) control.show();
+        linkSoon();
+    };
+
+    const set = (key, value) => {
+        onChange(key, value);
+        linkSoon();
+    };
+
+    for (const [title, rows] of GROUPS) {
+        const group = el("fieldset", "panel__group");
+        group.append(el("legend", "panel__title", title));
+
+        for (const [label, key, min, max, step, unit = ""] of rows) {
+            if (min === "checkbox") {
+                const row = el("label", "panel__row panel__row--check");
+                const input = el("input", "panel__check");
+                input.type = "checkbox";
+                const show = () => (input.checked = SETTINGS[key] >= 0.5);
+                input.addEventListener("change", () => {
+                    set(key, input.checked ? 1 : 0);
+                    show();
+                });
+                row.append(el("span", "panel__label", label), input);
+                group.append(row);
+                show();
+                controls.push({key, show, allowed: (value) => (value >= 0.5 ? 1 : 0)});
+                continue;
+            }
+
+            if (Array.isArray(min)) {
+                const row = el("div", "panel__row panel__row--choices");
+                const choices = el("div", "panel__choices");
+                choices.setAttribute("role", "group");
+                choices.setAttribute("aria-label", label);
+                const buttons = min.map(([name, value]) => {
+                    const button = el("button", "panel__choice", name);
+                    button.type = "button";
+                    button.addEventListener("click", () => {
+                        set(key, value);
+                        show();
+                    });
+                    return [button, value];
+                });
+                const show = () => {
+                    for (const [button, value] of buttons) {
+                        button.setAttribute("aria-pressed", Math.abs(value - SETTINGS[key]) < 1e-6);
+                    }
+                };
+                choices.append(...buttons.map(([button]) => button));
+                row.append(el("span", "panel__label", label), choices);
+                group.append(row);
+                show();
+
+                const allowed = (value) => min.map(([, choice]) => choice).reduce((best, choice) => (Math.abs(choice - value) < Math.abs(best - value) ? choice : best));
+                controls.push({key, show, allowed});
+                continue;
+            }
+
+            const row = el("label", "panel__row");
+            const input = el("input", "panel__range");
+            Object.assign(input, {type: "range", min, max, step, value: SETTINGS[key]});
+            const output = el("output", "panel__value");
+            const show = () => {
+                input.value = SETTINGS[key];
+                output.textContent = `${Number(SETTINGS[key]).toFixed(decimals(step))}${unit}`;
+            };
+            input.addEventListener("input", () => {
+                set(key, Number(input.value));
+                show();
+            });
+            row.append(el("span", "panel__label", label), input, output);
+            group.append(row);
+            show();
+            controls.push({key, show, allowed: (value) => Math.min(max, Math.max(min, value))});
+        }
+        body.append(group);
+    }
+
+    const copier = (name, text) => {
+        const button = el("button", "panel__button", name);
+        button.type = "button";
+        button.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(text());
+                button.textContent = "copied";
+            } catch {
+
+                button.textContent = "couldn't copy";
+            }
+            setTimeout(() => (button.textContent = name), 1500);
+        });
+        return button;
+    };
+    const reset = el("button", "panel__button", "reset");
+    reset.type = "button";
+    reset.addEventListener("click", () => {
+        for (const [key, value] of Object.entries(DEFAULTS)) onChange(key, value);
+        showAll();
+    });
+    const actions = el("div", "panel__actions");
+    actions.append(copier("copy values", () => JSON.stringify(SETTINGS, null, 2)), copier("copy link", () => {
+        clearTimeout(writing);
+        writeLink();
+        return window.location.href;
+    }), reset);
+    body.append(actions);
+
+    panel.append(toggle, body);
+    document.body.append(panel);
+
+    const fromLink = () => {
+        readLink();
+        showAll();
+    };
+    fromLink();
+    window.addEventListener("hashchange", fromLink);
+
+    return showAll;
+}
+</script>
+
+<script type="text/babel" id="./demo.js">
+import gsap from "gsap";
+import Lenis from "lenis";
+import { Corridor } from "./corridor.js";
+import { createPanel } from "./panel.js";
+import { createSpring } from "./spring.js";
+import { followTilt } from "./tilt.js";
+import { mod, reducedMotion } from "./utils.js";
+
+const FULL_SPEED = 4000;
+const SETTLE = 150;
+const KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4, " ": 4 };
+
+export function runDemo({ settings, groups, createStage, view: View = Corridor, size, onSetting, boost: createBoost, arrival = "power3.out", from = -5, arrivalTime = 2.4, pointerFrom }) {
+    if (reducedMotion.matches && "trail" in settings) settings.trail = 0;
+
+    const live = {...settings};
+    const corridorEl = document.querySelector("[data-corridor]");
+    const images = [...corridorEl.querySelectorAll(".corridor__img")];
+
+    let corridor = null;
+    let follow = null;
+    const boost = createBoost?.(settings);
+    const lenis = new Lenis({infinite: true, syncTouch: true, prevent: (node) => node.classList?.contains("panel")});
+    let loop = 0;
+    const measure = () => (loop = document.documentElement.scrollHeight - window.innerHeight);
+    measure();
+    let travel = 0;
+    let lastTarget = lenis.targetScroll;
+    let lastFrame = null;
+
+    const arrives = arrival && !reducedMotion.matches;
+    const intro = {offset: arrives ? from : 0};
+
+    let lastMove = 0;
+    let heading = 0;
+
+    const scrollHint = document.querySelector(".frame__scroll");
+    let scrolled = 0;
+    const moved = (px) => {
+        lastMove = performance.now();
+        heading = Math.sign(px);
+        if (scrollHint && scrolled <= 40 && (scrolled += Math.abs(px)) > 40) {
+            gsap.to(scrollHint, {autoAlpha: 0, duration: 0.8, ease: "power2.out"});
+        }
+    };
+
+    const view = {progress: 0};
+    const glide = createSpring(view, {lag: settings.smooth, restDelta: 0.0001});
+    const frame = () => {
+        const target = lenis.targetScroll;
+        let delta = target - lastTarget;
+        lastTarget = target;
+        if (loop > 0) delta = mod(delta + loop / 2, loop) - loop / 2;
+        const now = performance.now();
+        const flying = Math.abs(boost?.speed ?? 0) > 0.0001;
+
+        if (delta) {
+            moved(delta);
+        } else if (settings.snap >= 0.5 && lastMove && now - lastMove > SETTLE && !flying) {
+            lastMove = 0;
+            const whole = heading > 0 ? Math.ceil(travel - 0.15) : heading < 0 ? Math.floor(travel + 0.15) : Math.round(travel);
+            if (whole !== travel) {
+                travel = whole;
+                glide.to({progress: travel});
+            }
+        }
+
+        const elapsed = lastFrame === null ? 0 : Math.min((now - lastFrame) / 1000, 0.1);
+        lastFrame = now;
+        if (delta || flying) {
+            travel += delta / settings.distance + (boost?.speed ?? 0) * elapsed;
+            glide.to({progress: travel});
+        }
+
+        corridor.speed = (glide.getVelocity("progress") * settings.distance) / FULL_SPEED;
+        if (boost) corridor.warp = boost.streaks;
+        corridor.render(view.progress + intro.offset);
+    };
+
+    window.addEventListener("keydown", (event) => {
+        const pictures = KEYS[event.key];
+        if (!pictures || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.(".panel, input, textarea, select, button")) return;
+        event.preventDefault();
+        const steps = event.key === " " && event.shiftKey ? -pictures : pictures;
+        moved(steps * settings.distance);
+        travel += steps;
+        glide.to({progress: travel});
+    });
+
+    window.addEventListener("resize", () => {
+        measure();
+        corridor?.resize();
+    });
+
+    const reshape = createSpring(live, {lag: 0.5, restDelta: 0.0001});
+    const direct = {
+        distance: () => {},
+        smooth: (value) => glide.config({lag: value}),
+        followLag: (value) => follow?.config({lag: value}),
+        snap: (value) => value && ((lastMove = performance.now()), (heading = 0)),
+    };
+    const change = (key, value) => {
+        settings[key] = value;
+        onSetting?.(key, value);
+        if (boost?.change(key, value)) return;
+        if (direct[key]) direct[key](value);
+
+        else if (corridor) reshape.to({[key]: value});
+        else reshape.jump({[key]: value});
+    };
+    const showSettings = createPanel(settings, groups, change);
+    const start = async () => {
+        try {
+            const stage = await createStage(corridorEl.querySelector(".corridor__canvas"), images);
+            corridor = new View(images.length, stage, live, size);
+            frame();
+            await stage.compile();
+        } catch (error) {
+            document.documentElement.classList.add("no-webgl");
+            document.body.classList.remove("loading");
+            console.warn("The corridor needs WebGPU or WebGL 2:", error);
+            return;
+        }
+
+        gsap.ticker.add((time) => {
+            lenis.raf(time * 1000);
+            frame();
+        });
+        gsap.ticker.lagSmoothing(0);
+
+        follow = createSpring(corridor.pointer, {lag: settings.followLag ?? 1, restDelta: 0.0001});
+        let sweep = null;
+        if (pointerFrom && !reducedMotion.matches) {
+            const goal = {x: 0, y: 0, ...pointerFrom};
+            follow.jump(goal);
+            sweep = gsap.to(goal, {x: 0, y: 0, duration: arrives ? arrivalTime : 1.6, ease: arrives ? arrival : "power2.inOut", onUpdate: () => follow.jump(goal), onComplete: () => (sweep = null)});
+        }
+        const stopSweep = () => {
+            sweep?.kill();
+            sweep = null;
+        };
+        let tilting = false;
+        window.addEventListener("pointermove", (event) => {
+            if (reducedMotion.matches || (tilting && event.pointerType !== "mouse")) return;
+            stopSweep();
+            follow.to({x: (event.clientX / window.innerWidth) * 2 - 1, y: (event.clientY / window.innerHeight) * 2 - 1});
+        });
+        followTilt((x, y) => {
+
+            if (sweep && Math.hypot(x, y) < 0.1) return;
+            stopSweep();
+            tilting = true;
+            follow.to({x, y});
+        });
+
+        boost?.start();
+
+        document.body.classList.remove("loading");
+        gsap.from(corridorEl, {opacity: 0, duration: 1.4, ease: "power2.out"});
+        if (arrives) gsap.to(intro, {offset: 0, duration: arrivalTime, ease: arrival});
+    };
+    start();
+
+    return {
+        set(key, value) {
+            change(key, value);
+            showSettings();
+        },
+    };
+}
+</script>
+
+<script type="text/babel" id="./scene.js">
+import * as THREE from "three/webgpu";
+
+export { THREE };
+export const TSL = THREE.TSL;
+
+const { texture, uv, vec2, float, min } = TSL;
+export const GALLERY = {
+    wall: [[0.93, 0.925, 0.91], 0.82],
+    floor: [[0.8, 0.79, 0.77], 0.8],
+    ceiling: [[0.95, 0.945, 0.935], 0.86],
+};
+
+export const cover = (map, crop, at = uv()) => texture(map, at.sub(0.5).mul(crop).add(0.5));
+
+export const cropTo = (crop, ratio, imageRatio) => {
+    const fit = ratio / imageRatio;
+    crop.set(Math.min(fit, 1), Math.min(1 / fit, 1));
+};
+
+export const cropNode = (ratio, imageRatio) => {
+    const fit = ratio.div(imageRatio);
+    return vec2(min(fit, 1), min(fit.reciprocal(), 1));
+};
+
+export const sinc = (a) => {
+    const a2 = a.mul(a);
+    return float(1).sub(a2.div(6)).add(a2.mul(a2).div(120)).sub(a2.mul(a2).mul(a2).div(5040));
+};
+
+class CorridorCamera extends THREE.PerspectiveCamera {
+    updateProjectionMatrix() {
+        if (!this.frustum) return super.updateProjectionMatrix();
+        const {left, right, top, bottom} = this.frustum;
+        this.projectionMatrix.makePerspective(left, right, top, bottom, this.near, this.far, this.coordinateSystem, this.reversedDepth);
+        this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
+    }
+}
+
+export async function createScene(canvas, images) {
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true, forceWebGL: new URLSearchParams(window.location.search).has("webgl") });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    await renderer.init();
+
+    const scene = new THREE.Scene();
+    const camera = new CorridorCamera();
+    camera.near = 1;
+
+    const anisotropy = Math.min(8, renderer.getMaxAnisotropy());
+    const load = async (src) => {
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.src = src;
+        await image.decode();
+        const map = new THREE.Texture(image);
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = anisotropy;
+        map.needsUpdate = true;
+        renderer.initTexture(map);
+        return map;
+    };
+
+    const textures = await Promise.all(images.map((img) => load(img.currentSrc || img.src)));
+    const geometry = new THREE.PlaneGeometry(1, 1, 32, 1);
+    let pipeline = null;
+    let scenePass = null;
+    const resize = () => renderer.setSize(window.innerWidth, window.innerHeight);
+    const render = () => (pipeline ? pipeline.render() : renderer.render(scene, camera));
+    const compile = async () => {
+        const meshes = scene.children;
+        const before = meshes.map((mesh) => [mesh.visible, mesh.frustumCulled]);
+        for (const mesh of meshes) {
+            mesh.visible = true;
+            mesh.frustumCulled = false;
+        }
+        if (pipeline) {
+            pipeline.render();
+            await scenePass.compileAsync(renderer);
+        } else {
+            await renderer.compileAsync(scene, camera);
+        }
+        meshes.forEach((mesh, i) => ([mesh.visible, mesh.frustumCulled] = before[i]));
+        pipeline?.render();
+    };
+
+    return { textures, camera,
+        stage: {
+            resize,
+            compile,
+            render,
+            hide(item) {
+                item.mesh.visible = false;
+            },
+        },
+        add(material, shape = geometry, {placed = false} = {}) {
+            const mesh = new THREE.Mesh(shape, material);
+            mesh.frustumCulled = placed;
+            mesh.matrixAutoUpdate = placed;
+            mesh.visible = false;
+            scene.add(mesh);
+            return mesh;
+        },
+        aim({perspective, originX = 50, originY = 50, far, turn = 0, shift = {x: 0, y: 0}, widen = 1}) {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const cx = (originX / 100 - 0.5) * w;
+            const cy = -(originY / 100 - 0.5) * h;
+            camera.position.set(cx, cy, perspective);
+            camera.rotation.set(0, turn, 0);
+            camera.updateMatrixWorld();
+            const scale = (camera.near / perspective) * widen;
+            camera.far = far;
+            camera.frustum = {
+                left: (-w / 2 - cx - shift.x) * scale,
+                right: (w / 2 - cx - shift.x) * scale,
+                top: (h / 2 - cy + shift.y) * scale,
+                bottom: (-h / 2 - cy + shift.y) * scale,
+            };
+            camera.updateProjectionMatrix();
+        },
+        post(output) {
+            scenePass = TSL.pass(scene, camera);
+            pipeline = new THREE.RenderPipeline(renderer, output(scenePass));
+        },
+    };
+}
+</script>
+
+<script type="text/babel" id="./hung.js">
+import { THREE, TSL, cover, cropNode } from "./scene.js";
+
+const { uv, vec2, vec3, float, modelScale, abs, min, max, mix, smoothstep, length, fwidth } = TSL;
+
+export function createHung(scene, { hazed, away, blur, dark }) {
+    const plane = new THREE.PlaneGeometry(1, 1);
+    const flat = (material) => scene.add(material, plane, {placed: true});
+
+    const pictures = scene.textures.map((map) => {
+        const material = new THREE.MeshBasicNodeMaterial();
+        material.colorNode = hazed(cover(map, cropNode(modelScale.x.div(modelScale.y), map.image.width / map.image.height)).rgb);
+        return material;
+    });
+
+    const shadow = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false});
+    {
+        const size = modelScale.xy;
+        const out = max(abs(uv().sub(0.5).mul(size)).sub(size.mul(0.5).sub(blur)), vec2(0));
+        const soft = float(1).sub(smoothstep(0, blur, length(out)));
+        shadow.colorNode = vec3(0.3, 0.29, 0.27);
+        shadow.opacityNode = soft.mul(dark).mul(float(1).sub(away()));
+    }
+
+    const label = new THREE.MeshBasicNodeMaterial();
+    {
+        const at = uv();
+        const line = (from, to, end) => {
+            const soft = max(fwidth(at.x), 0.001);
+            return smoothstep(from - 0.01, from, at.y)
+                .sub(smoothstep(to, to + 0.01, at.y))
+                .mul(smoothstep(0.1, 0.11, at.x))
+                .mul(float(1).sub(smoothstep(end, soft.add(end), at.x)));
+        };
+        const ink = min(line(0.68, 0.76, 0.86)
+            .add(line(0.5, 0.56, 0.6))
+            .add(line(0.29, 0.35, 0.7)), 1);
+        label.colorNode = hazed(mix(vec3(0.95, 0.945, 0.935), vec3(0.45, 0.44, 0.43), ink));
+    }
+
+    return {
+        picture: (index) => ({mesh: flat(pictures[index])}),
+        shadow: () => {
+            const mesh = flat(shadow);
+            mesh.renderOrder = 1;
+            return {mesh};
+        },
+        label: () => ({mesh: flat(label)}),
+        place(item, {x, y, z, turn, width, height}) {
+            item.mesh.position.set(x, y, z);
+            item.mesh.rotation.set(0, turn, 0);
+            item.mesh.scale.set(width, height, 1);
+            item.mesh.visible = true;
+        },
+    };
+}
+</script>
+
+<script type="text/babel" id="./turns.js">
+import { createScene, THREE, TSL, GALLERY } from "./scene.js";
+import { createHung } from "./hung.js";
+import { DEG, hash, mod, shuffled, smooth } from "./utils.js";
+import { View } from "./view.js";
+
+const { uniform, vec3, positionWorld, cameraPosition, attribute, mix, smoothstep, length } = TSL;
+const ROOM_SLOTS = 8;
+const MAX_PICTURES = 4;
+const MAX_STAIRS = 8;
+const MAX_QUADS = 2000;
+const NEAR = 5;
+const CUT = NEAR / 2;
+const SLOW = 0.7;
+const HAZE = new THREE.Color("#f2f1ee");
+const WALL = GALLERY.wall[0];
+const FLOOR = [0.8, 0.792, 0.775];
+const CEILING = [0.88, 0.876, 0.866];
+
+const ACROSS = [
+    [0, 0.06, 0.84, 1],
+    [0.06, 0.94, 1, 1],
+    [0.94, 1, 1, 0.84],
+];
+
+const TREAD = [
+    [0, 0.18, 0.88, 1],
+    [0.18, 1, 1, 1],
+];
+
+const WHOLE = [[0, 1, 1, 1]];
+const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const ahead = (heading) => [-Math.sin(heading), -Math.cos(heading)];
+const leftOf = (heading) => [-Math.cos(heading), Math.sin(heading)];
+
+export async function createStage(canvas, images) {
+    const scene = await createScene(canvas, images);
+    scene.camera.near = NEAR;
+
+    const shared = {near: uniform(1), far: uniform(2), blur: uniform(10)};
+    const haze = vec3(HAZE.r, HAZE.g, HAZE.b);
+    const away = () => smoothstep(shared.near, shared.far, length(positionWorld.sub(cameraPosition)));
+    const hazed = (colour) => mix(colour, haze, away().mul(0.6));
+    const hung = createHung(scene, {hazed, away, blur: shared.blur, dark: 0.2});
+    let you = {x: 0, z: 0, eye: 0, cos: 1, sin: 0, lead: 0};
+    const seenX = (x, z) => (x - you.x) * you.cos - (z - you.z) * you.sin;
+    const seenZ = (x, z) => (x - you.x) * you.sin + (z - you.z) * you.cos + you.lead;
+    const positions = new Float32Array(MAX_QUADS * 12);
+    const tones = new Float32Array(MAX_QUADS * 12);
+    const position = new THREE.BufferAttribute(positions, 3);
+    const tone = new THREE.BufferAttribute(tones, 3);
+    position.setUsage(THREE.DynamicDrawUsage);
+    tone.setUsage(THREE.DynamicDrawUsage);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", position);
+    geometry.setAttribute("tone", tone);
+    geometry.setIndex(Array.from({length: MAX_QUADS}, (_, quad) => [0, 1, 2, 0, 2, 3].map((corner) => quad * 4 + corner)).flat());
+    geometry.setDrawRange(0, 0);
+    const material = new THREE.MeshBasicNodeMaterial({side: THREE.DoubleSide});
+    material.colorNode = hazed(attribute("tone", "vec3"));
+    const rooms = scene.add(material, geometry);
+    let corners = 0;
+
+    const quad = Array.from({length: 4}, () => [0, 0, 0, 0, 0, 0]);
+    let filled = 0;
+
+    let camera = {x: 0, z: 0, fx: 0, fz: -1};
+    const inFront = ([x, , z]) => (x - camera.x) * camera.fx + (z - camera.z) * camera.fz - CUT;
+    const put = ([x, y, z, r, g, b]) => {
+        const at = corners++ * 3;
+        positions[at] = x;
+        positions[at + 1] = y;
+        positions[at + 2] = z;
+        tones[at] = r;
+        tones[at + 1] = g;
+        tones[at + 2] = b;
+    };
+
+    const send = () => {
+        if (corners + 8 > MAX_QUADS * 4) return;
+        const depth = quad.map(inFront);
+        if (depth.every((d) => d >= 0)) return quad.forEach(put);
+        const kept = [];
+        for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4;
+            if (depth[i] >= 0) kept.push(quad[i]);
+            if (depth[i] >= 0 !== depth[j] >= 0) {
+                const t = depth[i] / (depth[i] - depth[j]);
+                kept.push(quad[i].map((v, k) => v + (quad[j][k] - v) * t));
+            }
+        }
+        if (kept.length < 3) return;
+        for (let i = 0; i < 4; i++) put(kept[Math.min(i, kept.length - 1)]);
+        if (kept.length === 5) [0, 3, 4, 4].forEach((i) => put(kept[i]));
+    };
+
+    return {
+        ...scene.stage,
+        picture: hung.picture,
+        shadow: hung.shadow,
+        label: hung.label,
+        shape({perspective, originX, originY, far, turn, shift, widen, near, hazeFar, blur, stand}) {
+            scene.aim({perspective, originX, originY, far, turn, shift, widen});
+            shared.near.value = near;
+            shared.far.value = hazeFar;
+            shared.blur.value = blur;
+            you = {...stand, lead: perspective};
+            const {x, z} = scene.camera.position;
+            camera = {x, z, fx: -Math.sin(turn), fz: -Math.cos(turn)};
+        },
+        begin() {
+            corners = 0;
+            filled = 0;
+        },
+        corner(x, y, z, rgb, k) {
+            const c = quad[filled++];
+            c[0] = seenX(x, z);
+            c[1] = y - you.eye;
+            c[2] = seenZ(x, z);
+            c[3] = rgb[0] * k;
+            c[4] = rgb[1] * k;
+            c[5] = rgb[2] * k;
+            if (filled === 4) {
+                filled = 0;
+                send();
+            }
+        },
+        finish() {
+            geometry.setDrawRange(0, (corners / 4) * 6);
+            for (const attribute of [position, tone]) {
+                attribute.clearUpdateRanges();
+                attribute.addUpdateRange(0, corners * 3);
+                attribute.needsUpdate = true;
+            }
+            rooms.visible = corners > 0;
+        },
+        place(item, {x, y, z, nx, nz, width, height}) {
+            hung.place(item, {x: seenX(x, z), y: y - you.eye, z: seenZ(x, z), turn: Math.atan2(nx * you.cos - nz * you.sin, nx * you.sin + nz * you.cos), width, height});
+        },
+    };
+}
+
+export class Turns extends View {
+    constructor(count, stage, live) {
+        super(stage, live);
+
+        const order = shuffled(count, 53);
+        const each = 1 + 2 * MAX_PICTURES;
+        this.slots = Array.from({length: ROOM_SLOTS}, (_, k) =>
+            Array.from({length: each}, (_, j) => ({picture: stage.picture(order[(k * each + j) % count]), shadow: stage.shadow(), label: stage.label()})),
+        );
+        this.pieces = this.slots.flat().flatMap((piece) => Object.values(piece));
+        this.resize();
+    }
+
+    render(progress) {
+        if (!this.changed(progress)) return;
+
+        const S = this.live;
+        const {vw, vh, pointer} = this;
+        const m = this.measure();
+        const plan = this.layout(progress, m);
+        const you = this.walk(plan, m);
+        const {perspective, tall, half, height, eye} = m;
+        const offset = Math.max(-half * 0.6, Math.min(half * 0.6, (S.originX / 100 - 0.5) * vw));
+        const lift = Math.max(-eye + tall * 0.2, Math.min(height - eye - tall * 0.2, -(S.originY / 100 - 0.5) * vh));
+        const far = perspective + (m.rooms + 0.5) * ((perspective * S.roomLength) / 100);
+        this.stage.shape({
+            perspective,
+            originX: 50 + (offset / vw) * 100,
+            originY: 50 - (lift / vh) * 100,
+            far: far + perspective,
+            turn: -pointer.x * S.look * DEG,
+
+            shift: {x: 0, y: Math.tan(Math.atan(you.slope) * 0.5) * perspective - pointer.y * (S.look / 30) * vh * 0.25},
+
+            widen: 1 + (S.speedWiden / 100) * this.pace,
+            near: perspective * 2,
+            hazeFar: far,
+            blur: m.blur,
+            stand: you,
+        });
+
+        this.build(plan, you, m);
+        this.hang(plan, m);
+        this.sweep(this.pieces);
+        this.stage.render();
+    }
+
+    measure() {
+        const S = this.live;
+        const {vw, vh} = this;
+        const tall = (S.size / 100) * Math.min(vh, vw * 1.2);
+        const wide = tall * S.ratio;
+        const endTall = (S.endSize / 100) * tall;
+        const width = (S.width / 100) * vw;
+        const count = Math.max(0, Math.min(MAX_PICTURES, Math.round(S.pictures)));
+
+        return {
+            perspective: S.perspective,
+            tall,
+            wide,
+            endTall,
+            endWide: endTall * S.ratio,
+            width,
+            half: width / 2,
+            height: (tall * S.height) / 100,
+            eye: tall * 1.15,
+            rise: tall * 0.15,
+            tread: tall * 0.26,
+            stairs: Math.max(0, Math.min(MAX_STAIRS, Math.round(S.stairs))),
+            count,
+            run: count ? count * wide * 1.6 - wide * 0.6 : 0,
+            rooms: Math.max(1, Math.min(ROOM_SLOTS - 3, Math.round(S.ahead))),
+            turning: Math.max(width * 0.1, (width * S.turnWidth) / 100),
+            blur: tall * 0.05,
+        };
+    }
+
+    layout(progress, m) {
+        const S = this.live;
+        const {perspective, wide, endWide, width, half, height, stairs, tread, rise, run, turning} = m;
+        const upper = (n) => (stairs && hash(n, 36) < 0.5 ? 1 : 0);
+        const corners = new Map();
+        const corner = (n) => {
+            if (corners.has(n)) return corners.get(n);
+            const angle = Math.max(30, Math.min(120, S.turn + S.vary * (2 * hash(n, 1) - 1))) * DEG;
+            const turn = mod(n, 2) ? -angle : angle;
+            const step = upper(n + 1) - upper(n);
+            let cx = 0;
+            let cz = 0;
+            for (let i = 0; i < 32; i++) {
+                const [x, z] = ahead(angle * smoother((i + 0.5) / 32));
+                cx += x;
+                cz += z;
+            }
+            const reach = (Math.hypot(cx, cz) * (turning / 32)) / (2 * Math.cos(angle / 2));
+            const end = half / Math.sin(angle);
+            const c = {angle, turn, step, reach, end, rest: Math.max(perspective, end + reach + width * 0.05)};
+            corners.set(n, c);
+            return c;
+        };
+
+        const lengths = new Map();
+        const room = (n) => {
+            if (lengths.has(n)) return lengths.get(n);
+            const before = corner(n - 1);
+            const after = corner(n);
+            const first = Math.max(before.reach, half * Math.tan(before.angle / 2)) + width * 0.12;
+            const last = first + (before.step ? stairs * tread : 0);
+            const begins = [last + width * 0.1, last + width * 0.1];
+            begins[before.turn > 0 ? 1 : 0] = Math.max(last + width * 0.1, before.end * Math.cos(before.angle) + endWide / 2 + width * 0.1);
+            const least = Math.max(Math.max(...begins) + run + half * Math.tan(after.angle / 2) + width * 0.12, last + Math.max(after.rest - after.end + after.reach, half * Math.tan(after.angle / 2)) + width * 0.15);
+            const r = {first, last, begins, length: Math.max(least, ((perspective * S.roomLength) / 100) * (0.85 + 0.3 * hash(n, 2)))};
+            lengths.set(n, r);
+            return r;
+        };
+
+        const n0 = Math.floor(progress);
+        const from = n0 - 1;
+        const to = n0 + m.rooms + 1;
+        const heading = new Map([[n0, 0]]);
+        const at = new Map([[n0, [0, 0]]]);
+        const level = new Map();
+        for (let n = n0 + 1; n <= to + 1; n++) heading.set(n, heading.get(n - 1) + corner(n - 1).turn);
+        for (let n = n0 - 1; n >= from - 1; n--) heading.set(n, heading.get(n + 1) - corner(n).turn);
+        for (let n = n0 + 1; n <= to; n++) {
+            const [x, z] = ahead(heading.get(n));
+            const [px, pz] = at.get(n - 1);
+            at.set(n, [px + room(n).length * x, pz + room(n).length * z]);
+        }
+        for (let n = n0 - 1; n >= from - 1; n--) {
+            const [x, z] = ahead(heading.get(n + 1));
+            const [px, pz] = at.get(n + 1);
+            at.set(n, [px - room(n + 1).length * x, pz - room(n + 1).length * z]);
+        }
+        for (let n = from - 1; n <= to; n++) level.set(n, (upper(n) - upper(n0)) * stairs * rise);
+        const ceiling = (1 - upper(n0)) * stairs * rise + height;
+        return {n0, f: progress - n0, from, to, corner, room, heading, at, level, ceiling};
+    }
+
+    walk({n0, f, corner, room}, m) {
+        const {perspective, width, turning} = m;
+        const turnHere = corner(n0);
+        const [d0x, d0z] = ahead(0);
+        const [d1x, d1z] = ahead(turnHere.turn);
+        const straight = turnHere.rest - turnHere.end - turnHere.reach;
+        const next = corner(n0 + 1);
+        const onward = room(n0 + 1).length - (next.rest - next.end) - turnHere.reach;
+        const total = straight + turning + onward;
+        const pace = (w) => 1 - (1 - SLOW) * smooth(straight - turning * 0.3, straight + turning * 0.2, w) * (1 - smooth(straight + turning * 0.8, straight + turning * 1.3, w));
+        const SAMPLES = 96;
+        const times = [0];
+        for (let i = 0; i < SAMPLES; i++) times.push(times[i] + total / SAMPLES / pace(((i + 0.5) * total) / SAMPLES));
+        const target = f * times[SAMPLES];
+        let i = 0;
+        while (i < SAMPLES - 1 && times[i + 1] < target) i++;
+
+        const walked = ((i + Math.min(1, (target - times[i]) / (times[i + 1] - times[i]))) * total) / SAMPLES;
+        const walkAt = (w) => {
+            w = Math.max(0, Math.min(total, w));
+            if (w <= straight) return [(turnHere.reach + straight - w) * -d0x, (turnHere.reach + straight - w) * -d0z];
+            if (w <= straight + turning) {
+
+                const t = (w - straight) / turning;
+                const parts = Math.max(1, Math.ceil(t * 32));
+                let x = -turnHere.reach * d0x;
+                let z = -turnHere.reach * d0z;
+                for (let i = 0; i < parts; i++) {
+                    const [ax, az] = ahead(turnHere.turn * smoother(((i + 0.5) / parts) * t));
+                    x += ax * ((t * turning) / parts);
+                    z += az * ((t * turning) / parts);
+                }
+                return [x, z];
+            }
+            const along = turnHere.reach + w - straight - turning;
+            return [along * d1x, along * d1z];
+        };
+        const [x, z] = walkAt(walked);
+
+        const lead = Math.min(turning * 0.3, straight);
+        const look = turnHere.turn * smoother(Math.min(1, Math.max(0, (walked + lead - straight) / turning)));
+
+        const climb = turnHere.step * m.stairs * m.rise;
+        const flight = room(n0 + 1);
+        const floorAt = ([x, z]) => climb * smooth(flight.first - width * 0.1, flight.last + width * 0.1, x * d1x + z * d1z);
+        const ground = floorAt([x, z]);
+
+        const slope = (floorAt(walkAt(walked + perspective * 0.4)) - ground) / (perspective * 0.4);
+        return {x, z, eye: ground + m.eye, cos: Math.cos(look), sin: Math.sin(look), slope};
+    }
+
+    build({from, to, corner, room, heading, at, level, ceiling}, you, m) {
+        const {stage} = this;
+        const {half, height, stairs, tread, rise} = m;
+
+        const mitre = (n) => {
+            const [ax, az] = leftOf(heading.get(n));
+            const [bx, bz] = leftOf(heading.get(n + 1));
+            const k = half / (1 + Math.cos(heading.get(n + 1) - heading.get(n)));
+            const [x, z] = at.get(n);
+            return [
+                [x + (ax + bx) * k, z + (az + bz) * k],
+                [x - (ax + bx) * k, z - (az + bz) * k],
+            ];
+        };
+
+        stage.begin();
+        for (let n = from; n <= to; n++) {
+            const theta = heading.get(n);
+            const [dx, dz] = ahead(theta);
+            const [lx, lz] = leftOf(theta);
+            const [sx, sz] = at.get(n - 1);
+            const start = mitre(n - 1);
+            const finish = mitre(n);
+            const r = room(n);
+            const low = level.get(n - 1);
+            const high = level.get(n);
+
+            const edge = (where, across) => {
+                if (where === "start" || where === "end") {
+                    const [[ax, az], [bx, bz]] = where === "start" ? start : finish;
+                    return [ax + (bx - ax) * across, az + (bz - az) * across];
+                }
+                const v = half * (1 - 2 * across);
+                return [sx + where * dx + v * lx, sz + where * dz + v * lz];
+            };
+
+            const surface = (a, b, y, rgb, along = WHOLE) => {
+                for (const [f0, f1, k0, k1] of ACROSS) {
+                    const [a0x, a0z] = edge(a, f0);
+                    const [a1x, a1z] = edge(a, f1);
+                    const [b0x, b0z] = edge(b, f0);
+                    const [b1x, b1z] = edge(b, f1);
+                    for (const [t0, t1, j0, j1] of along) {
+                        stage.corner(a0x + (b0x - a0x) * t0, y, a0z + (b0z - a0z) * t0, rgb, k0 * j0);
+                        stage.corner(a1x + (b1x - a1x) * t0, y, a1z + (b1z - a1z) * t0, rgb, k1 * j0);
+                        stage.corner(a1x + (b1x - a1x) * t1, y, a1z + (b1z - a1z) * t1, rgb, k1 * j1);
+                        stage.corner(a0x + (b0x - a0x) * t1, y, a0z + (b0z - a0z) * t1, rgb, k0 * j1);
+                    }
+                }
+            };
+
+            const upright = ([ax, az], [bx, bz], bands, rgb, nx, nz) => {
+                const lit = 0.84 + 0.15 * (nx * you.sin + nz * you.cos);
+                for (let i = 0; i < bands.length - 1; i++) {
+                    const [y0, s0] = bands[i];
+                    const [y1, s1] = bands[i + 1];
+                    stage.corner(ax, y0, az, rgb, lit * s0);
+                    stage.corner(bx, y0, bz, rgb, lit * s0);
+                    stage.corner(bx, y1, bz, rgb, lit * s1);
+                    stage.corner(ax, y1, az, rgb, lit * s1);
+                }
+            };
+
+            if (corner(n - 1).step && stairs) {
+                const up = high > low ? 1 : -1;
+                surface("start", r.first, low, FLOOR);
+                for (let i = 0; i < stairs; i++) {
+                    const u = r.first + i * tread;
+                    const top = low + up * (i + 1) * rise;
+                    const below = low + up * i * rise;
+
+                    surface(u, u + tread, top, FLOOR, TREAD);
+                    const [ax, az] = edge(u, 0);
+                    const [bx, bz] = edge(u, 1);
+                    stage.corner(ax, below, az, FLOOR, 0.82);
+                    stage.corner(bx, below, bz, FLOOR, 0.82);
+                    stage.corner(bx, top, bz, FLOOR, 0.82);
+                    stage.corner(ax, top, az, FLOOR, 0.82);
+                }
+                surface(r.last, "end", high, FLOOR);
+            } else {
+                surface("start", "end", high, FLOOR);
+            }
+
+            surface("start", "end", ceiling, CEILING);
+
+            const bands = [
+                [Math.min(low, high) - 2, 0.82],
+                [high + height * 0.12, 1],
+                [ceiling, 1.02],
+            ];
+            upright(start[0], finish[0], bands, WALL, -lx, -lz);
+            upright(start[1], finish[1], bands, WALL, lx, lz);
+        }
+        stage.finish();
+    }
+
+    hang({from, to, corner, room, heading, at, level}, m) {
+        const {tall, wide, endTall, endWide, width, half, eye, count, blur} = m;
+
+        const onWall = (piece, [x, z], y, [nx, nz], w, h) => {
+            this.place(piece.picture, {x: x + nx * 2, y, z: z + nz * 2, nx, nz, width: w, height: h});
+            this.place(piece.shadow, {x: x + nx, y: y - tall * 0.03, z: z + nz, nx, nz, width: w + 2 * blur, height: h + 2 * blur});
+            const card = w / 2 + tall * 0.1 + tall * 0.08;
+            this.place(piece.label, {x: x + nx * 1.5 + nz * card, y: y - h / 2 + tall * 0.17, z: z + nz * 1.5 - nx * card, nx, nz, width: tall * 0.16, height: tall * 0.1});
+        };
+        for (let n = from; n <= to; n++) {
+            const slot = this.slots[mod(n, ROOM_SLOTS)];
+            const [dx, dz] = ahead(heading.get(n));
+            const [lx, lz] = leftOf(heading.get(n));
+            const [sx, sz] = at.get(n - 1);
+            const r = room(n);
+            const high = level.get(n);
+            const after = corner(n);
+
+            if (n < to) {
+                const [ex, ez] = at.get(n);
+                const facing = leftOf(heading.get(n + 1)).map((v) => v * Math.sign(after.turn));
+                onWall(slot[0], [ex + dx * after.end, ez + dz * after.end], high + eye + tall * 0.08, facing, endWide, endTall);
+            }
+
+            const ends = r.length - half * Math.tan(after.angle / 2) - width * 0.12;
+            for (const side of [0, 1]) {
+                const begins = r.begins[side];
+                const space = ends - begins;
+                const fit = Math.max(0, Math.min(count, Math.floor((space + wide * 0.6) / (wide * 1.6))));
+                for (let j = 0; j < fit; j++) {
+                    const u = begins + ((j + 0.5) * space) / fit;
+                    const v = side ? -half : half;
+                    onWall(slot[1 + side * MAX_PICTURES + j], [sx + u * dx + v * lx, sz + u * dz + v * lz], high + eye, side ? [lx, lz] : [-lx, -lz], wide, tall);
+                }
+            }
+        }
+    }
+}
+</script>
+
+<script type="text/babel" id="main">
+import { runDemo } from "./demo.js";
+import { createStage, Turns } from "./turns.js";
+import { RATIOS } from "./panel.js";
+
+const IMG_BASE = "https://raw.githubusercontent.com/codrops/DepthScrollEffects/refs/heads/main/img/";
+for (const el of document.querySelectorAll(".corridor__img[data-img]")) {
+    el.src = `${IMG_BASE}${el.dataset.img}.webp`;
+}
+
+const SETTINGS = {
+    perspective: 990,
+    originX: 50,
+    originY: 50,
+    look: 40,
+    width: 70,
+    height: 330,
+    roomLength: 190,
+    turn: 90,
+    vary: 20,
+    turnWidth: 45,
+    stairs: 4,
+    ahead: 3,
+    pictures: 3,
+    ratio: 3 / 4,
+    size: 20,
+    endSize: 150,
+    distance: 2000,
+    smooth: 0.6,
+    speedWiden: 0,
+};
+
+const GROUPS = [
+    [
+        "camera", [
+            ["perspective", "perspective", 300, 2000, 10, "px"],
+            ["perspective origin x", "originX", 0, 100, 1, "%"],
+            ["perspective origin y", "originY", 0, 100, 1, "%"],
+            ["look around", "look", 0, 40, 1, "°"],
+        ],
+    ], [
+        "rooms", [
+            ["width", "width", 35, 120, 1, "%"],
+            ["ceiling height", "height", 200, 600, 1, "%"],
+            ["length", "roomLength", 100, 400, 1, "%"],
+            ["turn", "turn", 45, 120, 1, "°"],
+            ["turn varies", "vary", 0, 40, 1, "°"],
+            ["turn length", "turnWidth", 10, 150, 1, "%"],
+            ["steps", "stairs", 0, 8, 1],
+            ["rooms ahead", "ahead", 1, 5, 1],
+        ],
+    ], [
+        "pictures", [
+            ["per wall", "pictures", 0, 4, 1],
+            ["ratio", "ratio", RATIOS],
+            ["size", "size", 15, 60, 1, "%"],
+            ["end picture", "endSize", 80, 250, 1, "%"],
+        ],
+    ], [
+        "scroll", [
+            ["scroll per room", "distance", 100, 2000, 10, "px"],
+            ["smooth", "smooth", 0.05, 1.5, 0.05],
+            ["wider with speed", "speedWiden", 0, 60, 1, "%"],
+        ],
+    ],
+];
+
+document.documentElement.classList.add("is-room", "is-haze");
+
+runDemo({settings: SETTINGS, groups: GROUPS, createStage, view: Turns, arrival: false});
+</script>
+</body>
+</html>
